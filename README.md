@@ -58,7 +58,8 @@ The repository is the system of record. Specs live in `docs/product/`, decisions
 - **Parallel Peers.** Each implementer works in its own git worktree and branch, commits per task, and the Lead merges one brief at a time.
 - **UAT with a demo video.** Web, API, CLI, mobile and desktop adapters; for UIs, an ffmpeg-annotated step video with a red box around every element the verifier used.
 - **Protocol observer.** Code checks the record for broken rules (shared write scopes, out-of-scope handoffs, unanswered escalations, accepted work never merged); an optional LLM judge alerts only on confident gaps.
-- **Learning loop.** Rejected handoffs, failed UAT, escalations and G2 rejections become lessons in a managed `AGENTS.md` block, 12 per section.
+- **Learning loop.** Rejected handoffs, failed UAT, escalations and G2 rejections become lessons in a managed `AGENTS.md` block, 12 per section. A mistake seen twice becomes a decision to encode it as a check (architecture, type, lint or test) instead of more prose.
+- **Playbooks and quality passes.** A Lead picks a playbook by the epic's kind (feature, bug-fix, refactoring, perf-issue, investigation, prototype) and names it in the plan; a bug fix is reproduced red before it is fixed. Before reporting, the Lead runs a comment pass that deletes narration and dead code.
 
 ## Getting started
 
@@ -185,7 +186,7 @@ claude plugin eval . --scaffold --allow-tools Bash Write Edit Agent
 cd plugins/asdlc-paseo && npm test && npm run typecheck
 ```
 
-The eval suite has 11 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer and the learning loop. Cases live in [`plugins/asdlc/evals`](plugins/asdlc/evals).
+The eval suite has 13 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer, the learning loop, the bug-fix playbook and the comment pass. Cases live in [`plugins/asdlc/evals`](plugins/asdlc/evals).
 
 > [!NOTE]
 > The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. The positive paths were verified with real headless runs.

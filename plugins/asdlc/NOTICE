@@ -4,10 +4,15 @@ below applies to the files listed under it.
 pstack - Copyright (c) 2026 Lauren Tan - MIT License
   skills/principles/* (index generated; leaves adapted), skills/tdd,
   skills/architect, skills/blast-radius, skills/create-verification-skill,
-  skills/maintain-verification-skill
+  skills/maintain-verification-skill, skills/no-comments,
+  agents/comment-sicko.md, skills/correct, skills/how, skills/why,
+  skills/unslop, skills/typescript-best-practices, skills/benchmark-checklist,
+  skills/lead/playbooks/* (adapted from poteto-mode playbooks feature, bug-fix,
+  refactoring, perf-issue, investigation, prototype)
   Changes: Cursor-specific paths and adapter notes removed; references to
-  skills not vendored (arena, benchmark-checklist) replaced; model invocation
-  enabled.
+  skills not vendored (arena, interrogate, poteto-mode) replaced; subagent
+  delegation mapped to asdlc briefs and handoffs; PR steps replaced by the
+  Lead's merge; model invocation enabled.
 
 mattpocock/skills - Copyright (c) 2026 Matt Pocock - MIT License
   skills/grilling (description changed), skills/spec (adapted from to-spec:

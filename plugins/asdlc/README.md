@@ -23,7 +23,11 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 
 - `asdlc video start/act/shot/stop` drives a browser and builds `demo.mp4` with a red box (ffmpeg `drawbox`) around every element each action touches; `video start --external` + `video add --image --box` does the same from mobile or desktop screenshots. Requires ffmpeg and, for web, agent-browser.
 - `asdlc observe [--judge]` reports protocol breaks from the record; the judge alerts only on confident gaps.
-- `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block.
+- `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block; a repeated mistake becomes an encode decision (`asdlc:correct`).
+
+## Playbooks and quality skills
+
+A Lead reads one playbook per epic from `skills/lead/playbooks/` and names it in its plan, then runs `asdlc:no-comments` (the `comment-sicko` agent) on the epic diff before reporting. Peers use `asdlc:how`/`asdlc:why` before changing unfamiliar code and `asdlc:typescript-best-practices` on `.ts` files; the Supervisor runs `asdlc:unslop` on what you read.
 
 ## Runtimes
 
