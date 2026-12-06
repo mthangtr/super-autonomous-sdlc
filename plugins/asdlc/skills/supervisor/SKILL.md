@@ -21,13 +21,13 @@ Track the feature's phase with `.asdlc/bin/asdlc phase set <feature> <phase>`; `
 
 4. **Delegate.** Split the spec into epics, one Lead each, then `.asdlc/bin/asdlc phase set <feature> build`. Write each Lead's brief as an outcome, never a pre-chosen implementation: goal and why, verified constraints, open assumptions, decisions already made, and which of them the Lead may still challenge. Store it with `.asdlc/bin/asdlc brief write <file>` using `"id": "epic"` and the epic's `write_scope`: the Lead's authority ends there. Spawn per the Runtime section. Done when every AC is owned by exactly one Lead. Work the human asks for outside every epic becomes a new epic, or waits for the human's decision.
 
-5. **Watch.** While Leads work, read handoffs and escalations (`.asdlc/bin/asdlc status`, `.asdlc/escalations/`). Answer what is inside your authority; bring goal, cost or scope changes to the human. A Lead's REOPEN_REQUEST or BLOCKED is yours to resolve before anything else. Watch for drift: a Lead solving a different problem than the spec states.
+5. **Watch.** While Leads work, run `.asdlc/bin/asdlc observe --judge` after each Lead report and read handoffs and escalations (`.asdlc/bin/asdlc status`, `.asdlc/escalations/`). A high finding (shared write scope, out-of-scope handoff, unanswered escalation, accepted work not merged) goes back to its Lead first. Answer what is inside your authority; bring goal, cost or scope changes to the human. A Lead's REOPEN_REQUEST or BLOCKED is yours to resolve before anything else. Watch for drift: a Lead solving a different problem than the spec states.
 
 6. **UAT.** When the Leads report every AC built and verified, spawn one `asdlc:uat-verifier` for the feature with the spec path and nothing else. Read `.asdlc/bin/asdlc uat status <feature>`. Any AC not VERIFIED goes back to its Lead as a reopen with the verifier's observed output; repeat until the status exits 0. Then `.asdlc/bin/asdlc phase set <feature> uat-passed`.
 
-7. **G2.** Present the demo: each AC, its verdict, the observed result and its artifact paths from the manifest, and the SHA. Ask the human to accept or reject. Record their words with `.asdlc/bin/asdlc accept <feature> --decision accept|reject --note "<their words>"`. Reject → reopen with their reasons as new evidence for the Lead.
+7. **G2.** Present the demo: the demo video first (`demo.mp4` with a red box on every action the verifier took, captions in `demo.srt`), then each AC with its verdict, observed result and artifacts from the manifest, and the SHA. Ask the human to accept or reject. Record their words with `.asdlc/bin/asdlc accept <feature> --decision accept|reject --note "<their words>"`. Reject → reopen with their reasons as new evidence for the Lead.
 
-8. **Deliver.** `.asdlc/bin/asdlc phase set <feature> delivered` (it refuses without complete UAT and G2), then report: what shipped, the SHA, cost, rounds, open risks.
+8. **Deliver.** Run the `asdlc:learn` skill so this feature's rejections, failed UAT and escalations become lessons. Then `.asdlc/bin/asdlc phase set <feature> delivered` (it refuses without complete UAT and G2), then report: what shipped, the SHA, cost, rounds, open risks.
 
 ## Runtime
 

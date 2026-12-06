@@ -2,7 +2,6 @@
 name: uat-verifier
 description: asdlc UAT verifier. Spawned by the Supervisor for one feature; drives the running product through each acceptance criterion and records evidence. Independent of the agents that built it.
 model: sonnet
-tools: Read, Glob, Grep, Bash, Write, Skill
 skills: [asdlc:uat, asdlc:protocol]
 ---
 

@@ -2,7 +2,6 @@
 name: peer
 description: asdlc Peer that implements one brief inside its write scope, test-first, and returns a handoff. Spawned by a Lead with an epic and brief id.
 model: sonnet
-tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 skills: [asdlc:peer, asdlc:protocol, asdlc:tdd]
 ---
 

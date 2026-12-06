@@ -19,7 +19,7 @@ You own one epic: its technical framing, the split into Peer work, integration, 
 
 5. **Verify the integration.** Merge each accepted candidate into the integration branch (`git merge --no-ff <candidate branch>`, one merge per brief so history keeps one commit trail per task), run the premerge command, then spawn two `asdlc:reviewer` Peers in parallel on the same diff: one for correctness against the contracts, one for test quality (does each test fail when its behaviour breaks?). Keep only findings a rerun proves. Done when premerge is green and each AC you own is `e2e-verified` or better.
 
-6. **Report up.** Tell the Supervisor: ACs covered, SHA, the evidence level per AC, residual risks. UAT is not yours to run on your own epic.
+6. **Report up.** Run `.asdlc/bin/asdlc observe` and clear every high finding first. Tell the Supervisor: ACs covered, SHA, the evidence level per AC, residual risks. UAT is not yours to run on your own epic.
 
 ## Runtime
 

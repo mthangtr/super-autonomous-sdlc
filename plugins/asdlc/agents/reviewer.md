@@ -2,7 +2,6 @@
 name: reviewer
 description: asdlc reviewer Peer. Spawned by a Lead on an integrated diff to check correctness against the contracts or test quality, keeping only findings a rerun proves.
 model: sonnet
-tools: Read, Glob, Grep, Bash, Skill
 skills: [asdlc:protocol, asdlc:principles]
 ---
 

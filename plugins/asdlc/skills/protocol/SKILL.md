@@ -58,6 +58,10 @@ Every task is a commit: a Peer commits its brief's changes with the brief id in 
 
 grill → spec → spec-approved (G1) → decompose → build → verify → uat → uat-passed → delivered (G2). `.asdlc/bin/asdlc phase set` refuses uat-passed without complete UAT and delivered without the human's recorded acceptance.
 
+## Observer and lessons
+
+`asdlc observe` checks the record for protocol breaks code can decide: two open briefs sharing a write scope, a handoff touching paths outside its brief, a handoff without a brief, an escalation nobody answered, an accepted candidate not merged. `--judge` adds an LLM pass over atomic questions (is a brief an outcome or a pre-chosen implementation; does an ACCEPT cite a rerun), alerting only on confident gaps. `asdlc learn` turns failure signals into lessons in AGENTS.md (see `asdlc:learn`).
+
 ## Andon
 
 `.asdlc/bin/asdlc andon on <reason>` stops all spawning; anyone may raise it when continuing would waste work or cause harm. The Supervisor or human clears it.
