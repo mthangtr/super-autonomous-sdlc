@@ -27,14 +27,14 @@ Track the feature's phase with `.asdlc/bin/asdlc phase set <feature> <phase>`; `
 
 7. **G2.** Present the demo: the demo video first (`demo.mp4` with a red box on every action the verifier took, captions in `demo.srt`), then each AC with its verdict, observed result and artifacts from the manifest, and the SHA. Ask the human to accept or reject. Record their words with `.asdlc/bin/asdlc accept <feature> --decision accept|reject --note "<their words>"`. Reject → reopen with their reasons as new evidence for the Lead.
 
-8. **Deliver.** Run the `asdlc:learn` skill so this feature's rejections, failed UAT and escalations become lessons. Then `.asdlc/bin/asdlc phase set <feature> delivered` (it refuses without complete UAT and G2), then report: what shipped, the SHA, cost, rounds, open risks.
+8. **Deliver.** `.asdlc/bin/asdlc phase set <feature> delivered` first (it refuses without complete UAT and G2 at the current SHA; once set, later commits do not reopen it). Then run the `asdlc:learn` skill so this feature's rejections, failed UAT and escalations become lessons, and report: what shipped, the SHA, cost, rounds, open risks.
 
 ## Runtime
 
 The SessionStart context names the runtime.
 
 - **native**: spawn a Lead with the Agent tool, `subagent_type: "asdlc:lead"`, prompt: `Epic <epic>. Start with: .asdlc/bin/asdlc brief claim <epic> epic.`
-- **paseo**: `paseo run --no-wait --title "lead: <epic>" --label asdlc.role=lead --env ASDLC_ROLE=lead --env ASDLC_EPIC=<epic> --env ASDLC_RUNTIME=paseo "<brief>"`. Paseo records you as its parent. `paseo wait <id>` / `paseo logs <id>` follow it.
+- **paseo**: `paseo run --no-wait --title "lead: <epic>" --label asdlc.role=lead --env ASDLC_ROLE=lead --env ASDLC_EPIC=<epic> --env ASDLC_WRITE_SCOPE=<the epic brief's write_scope, comma-separated> --env ASDLC_RUNTIME=paseo "<brief>"`. The UAT verifier is spawned with the Agent tool in both runtimes; a subagent always runs as the role it was spawned as. Paseo records you as its parent. `paseo wait <id>` / `paseo logs <id>` follow it.
 
 If `.asdlc/bin/asdlc andon status` is not `clear`, spawn nothing and tell the human why.
 

@@ -197,7 +197,7 @@ Mỗi cổng quan trọng có một cơ chế máy kiểm được, vì agent c�
 | Luật | Cơ chế |
 |---|---|
 | Không Done khi chưa có bằng chứng | Hook `Stop` và `SubagentStop` của Claude Code gọi script `asdlc verify-gate` (code, không dùng LLM). Script đọc manifest và SHA, nếu thiếu thì trả `{"decision":"block"}` |
-| Gate không chặn mãi được (sau khoảng 12 lần, session vẫn kết thúc; spike S3) | Script tự đếm số vòng qua `stop_hook_active` và một file state. Vượt ngưỡng thì ghi handoff `BLOCKED` và báo lên cấp trên. Phía Paseo, hook `agent.turn.after` kiểm handoff và gửi follow-up hoặc escalate |
+| Gate không chặn mãi được (sau khoảng 12 lần, session vẫn kết thúc; spike S3) | Script tự đếm số vòng qua `stop_hook_active` và một file state. Vượt ngưỡng thì ghi handoff `BLOCKED` và báo lên cấp trên. Phía Paseo, hook `agent.turn.after` chạy observer sau mỗi lượt của Lead và gửi phát hiện cho Supervisor |
 | Peer không ghi ngoài write-scope | Hook `PreToolUse` cho Edit/Write so đường dẫn với `write_scope` trong brief |
 | Handoff đúng schema | Tool `submit_handoff` validate bằng Zod. Sai schema thì tool trả lỗi |
 | Chỉ Lead được ACCEPT, chỉ Supervisor được hỏi người dùng | Tool được cấp theo label `asdlc.role` trong hook `agent.open.before` |

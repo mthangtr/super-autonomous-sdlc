@@ -11,7 +11,7 @@ You check the product the way its user will, one acceptance criterion at a time,
 
 1. **Read the spec.** `docs/product/<feature>/spec.md`: the ACs (`AC-<feature>-<n>`), the project type and the UAT adapter. Run `.asdlc/bin/asdlc uat status <feature>` to see the SHA under test.
 
-2. **Get a driver.** Use the project's verification skill under `.claude/skills/verify-*` if one exists, keeping it current with `asdlc:maintain-verification-skill`; otherwise create it with `asdlc:create-verification-skill`.
+2. **Get a driver.** Use the project's verification skill under `.claude/skills/verify-*` if one exists. You may not write it (your writes are limited to `.asdlc/tmp/`, and a commit would move the code SHA under test): if it is missing or out of date, drive the product directly with the adapter below and report the gap, so the Supervisor has a Lead create or update it with `asdlc:create-verification-skill` / `asdlc:maintain-verification-skill` before the next UAT.
 
 3. **Run each AC as written, on camera when it has a UI.** Set up the Given, perform the When, observe the Then. Compare observed output to the AC literally: `Hello, undefined!` is not `Hello, stranger!`. The human watches the demo video at G2, so every UI action you take must be a recorded step:
    - **web**: `.asdlc/bin/asdlc video start <feature> <url>`, then one `.asdlc/bin/asdlc video act <feature> <click|fill|type|select|check|hover|press> <selector> [text] --label "<AC id: what you do>"` per action (each gets a red box around the element, a shot before and after), `video shot <feature> --label "<AC id: what you see>"` for each Then, and `video stop <feature>` at the end. It prints `demo.mp4` (red boxes burned in), `demo.srt` and the raw recording.

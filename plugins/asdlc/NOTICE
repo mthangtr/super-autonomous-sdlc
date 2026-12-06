@@ -11,7 +11,7 @@ pstack - Copyright (c) 2026 Lauren Tan - MIT License
   refactoring, perf-issue, investigation, prototype)
   Changes: Cursor-specific paths and adapter notes removed; references to
   skills not vendored (arena, interrogate, poteto-mode) replaced; subagent
-  delegation mapped to asdlc briefs and handoffs; PR steps replaced by the
+  delegation mapped to asdlc briefs and handoffs; PR steps in the playbooks replaced by the
   Lead's merge; model invocation enabled.
 
 mattpocock/skills - Copyright (c) 2026 Matt Pocock - MIT License

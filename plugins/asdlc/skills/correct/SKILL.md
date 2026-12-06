@@ -28,4 +28,4 @@ Write `docs/decisions/encode-<slug>.md`:
 - **Check**: where it lives (file, premerge command), and the exact error text the next agent will see.
 - **Proof**: the past mistake the check must fail on (a commit or snippet to replay).
 
-The Supervisor does not write product code: it sends the decision to a Lead as an epic brief whose acceptance evidence is "the check fails on the replayed past mistake and passes on main". A Lead with the class inside its own epic briefs it directly. Add a lesson that points at the decision, and drop the prose lesson once the check is merged.
+The check is product work, so it takes the Supervisor's fast path like any other change: a short spec `docs/product/encode-<slug>/spec.md` whose one AC is "Given the replayed past mistake, When the premerge command runs, Then it fails with the error text above; on main it passes", G1 asked in the same message as the proposal, then one Lead. A Lead with the class inside its own epic briefs it directly. Add a lesson that points at the decision.

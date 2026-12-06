@@ -15,7 +15,7 @@ You own one brief: one outcome inside one write scope. Your Lead owns everything
 
 3. **Prove it and commit.** Run the brief's `acceptance_evidence` check against the real artifact and keep the output. Commit per task: the brief's changes in one commit (or a short series) whose message starts with the brief id, e.g. `B-3: reject wrong password with a visible error`. The handoff names that commit's SHA; submit refuses a SHA that is not a commit or paths with uncommitted changes.
 
-4. **Hand off.** Write the handoff JSON (shape in `asdlc:protocol`) and run `<CLI> handoff submit <file>`. Your session cannot end without a valid one.
+4. **Hand off.** Write the handoff JSON (shape in `asdlc:protocol`, with the `epic` you claimed: submit refuses a handoff without one) and run `<CLI> handoff submit <file>`. Your session cannot end without a valid one.
 
 ## When the brief is wrong
 
