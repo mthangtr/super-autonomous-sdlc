@@ -1,6 +1,6 @@
 // asdlc core: the deterministic rules behind SPEC.md §3, §6.2, §7.2 and §8.
 // Code owns facts (schemas, SHAs, checksums, budgets); no model judgement here.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, basename, isAbsolute, matchesGlob, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -86,6 +86,12 @@ function realish(p) {
   let head = p, tail = [];
   while (!existsSync(head) && dirname(head) !== head) { tail.unshift(basename(head)); head = dirname(head); }
   try { return join(realpathSync(head), ...tail); } catch { return p; }
+}
+
+function nearestExisting(p) {
+  let head = p;
+  while (!existsSync(head) && dirname(head) !== head) head = dirname(head);
+  return existsSync(head) && !statSync(head).isDirectory() ? dirname(head) : head;
 }
 
 export const isActive = (dir) => existsSync(join(recordRoot(dir), ".asdlc/state.json"));
@@ -343,8 +349,11 @@ const ROLE_SCOPES = {
 export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
   const dir = recordRoot(projectDir);
   if (!isActive(dir) || !filePath) return { allow: true };
-  const work = workRoot(projectDir);
-  const abs = isAbsolute(filePath) ? filePath : join(work, filePath);
+  const abs = isAbsolute(filePath) ? filePath : join(input.cwd ?? workRoot(projectDir), filePath);
+  // Judge the path inside the worktree that holds the file: a Peer in a linked
+  // worktree writes there while CLAUDE_PROJECT_DIR still names the main checkout.
+  const fileWork = workRoot(nearestExisting(abs));
+  const work = recordRoot(fileWork) === dir ? fileWork : workRoot(projectDir);
   const rel = relative(work, realish(abs));
   if (rel.startsWith("..")) return { allow: true };
   const role = resolveRole(input, env);

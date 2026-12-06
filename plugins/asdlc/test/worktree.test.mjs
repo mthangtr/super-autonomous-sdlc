@@ -69,3 +69,24 @@ test("init turns a plain folder into a git repo with a first commit", () => {
   const log = execFileSync("git", ["log", "--oneline"], { cwd: d }).toString();
   assert.match(log, /asdlc: init/);
 });
+
+test("hook judges a worktree write by the file's own worktree, even when CLAUDE_PROJECT_DIR is the main checkout", () => {
+  const { main, wt } = setup();
+  claimBrief(wt, { agentId: "p9", epic: "auth", brief: "B-1" });
+  const input = { tool_name: "Write", agent_type: "asdlc:peer", agent_id: "p9", cwd: wt, tool_input: { file_path: join(wt, "src/auth/a.js") } };
+  const r = spawnSync("node", [CLI, "hook", "pre-tool"], { cwd: main, input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: main, ASDLC_ROLE: "" } });
+  assert.equal(r.stdout.trim(), "", `in-scope worktree write must be allowed, got: ${r.stdout}`);
+  const out = { ...input, tool_input: { file_path: join(wt, "src/billing/b.js") } };
+  const r2 = spawnSync("node", [CLI, "hook", "pre-tool"], { cwd: main, input: JSON.stringify(out), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: main, ASDLC_ROLE: "" } });
+  assert.match(r2.stdout, /deny/);
+});
+
+test("handoff submit checks uncommitted changes in the caller's worktree even when CLAUDE_PROJECT_DIR is main", () => {
+  const { main, wt, git } = setup();
+  writeFileSync(join(wt, "src/auth/a.js"), "dirty");
+  const f = join(tmpdir(), `h2-${Date.now()}.json`);
+  writeFileSync(f, JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", candidate: { sha: git(wt, "rev-parse", "HEAD") }, paths: ["src/auth/a.js"], verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, residual_risk: "none", escalation: "none" }));
+  const r = spawnSync("node", [CLI, "handoff", "submit", f], { cwd: wt, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: main, ASDLC_ROLE: "" } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /uncommitted/);
+});

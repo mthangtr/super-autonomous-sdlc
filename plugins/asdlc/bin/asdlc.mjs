@@ -10,7 +10,9 @@ import * as core from "../lib/core.mjs";
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const cwdDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const dir = core.recordRoot(cwdDir);
-const work = core.workRoot(cwdDir);
+// The caller's worktree: its shell cwd when that belongs to this record (a Peer in
+// a linked worktree), else the project dir.
+const work = core.recordRoot(process.cwd()) === dir ? core.workRoot(process.cwd()) : core.workRoot(cwdDir);
 const [cmd, sub, ...rest] = process.argv.slice(2);
 
 function flags(args) {
@@ -211,7 +213,8 @@ switch (cmd) {
   case "hook": {
     let input = {};
     try { input = JSON.parse(readStdin() || "{}"); } catch {}
-    const pdir = input.cwd && !process.env.CLAUDE_PROJECT_DIR ? input.cwd : dir;
+    // Prefer the agent's own cwd (it may be a linked worktree) when it belongs to this record.
+    const pdir = input.cwd && core.recordRoot(input.cwd) === dir ? input.cwd : dir;
     if (sub === "stop") {
       const d = core.decideStop({ projectDir: pdir, input, env });
       if (d.block) out({ decision: "block", reason: d.reason });
