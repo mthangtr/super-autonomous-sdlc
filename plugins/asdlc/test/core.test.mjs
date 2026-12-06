@@ -144,9 +144,9 @@ test("stop gate: a peer cannot stop without a valid handoff for its brief", () =
   assert.equal(d2.block, false);
 });
 
-test("stop gate: a feature claimed delivered needs complete UAT and human acceptance", () => {
+test("stop gate: a feature claimed uat-passed needs complete UAT at the current SHA", () => {
   const r = repo();
-  const state = { version: 1, features: { login: { phase: "delivered" } } };
+  const state = { version: 1, features: { login: { phase: "uat-passed" } } };
   writeFileSync(join(r.dir, ".asdlc/state.json"), JSON.stringify(state));
   const env = { ASDLC_ROLE: "supervisor" };
   const d = decideStop({ projectDir: r.dir, input: { hook_event_name: "Stop", session_id: "s2" }, env });

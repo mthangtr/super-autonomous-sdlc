@@ -11,6 +11,6 @@ export const ROLE_SKILL: Record<Role, string> = {
   supervisor: "asdlc:supervisor",
   lead: "asdlc:lead",
   peer: "asdlc:peer",
-  reviewer: "asdlc:peer",
+  reviewer: "asdlc:protocol",
   "uat-verifier": "asdlc:uat",
 };

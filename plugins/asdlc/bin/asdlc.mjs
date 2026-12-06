@@ -130,7 +130,8 @@ switch (cmd) {
     const b = JSON.parse(readFileSync(rest[0], "utf8"));
     const errs = core.validate("brief", b);
     if (errs.length) fail(errs.join("\n"));
-    b.epic ??= env.ASDLC_EPIC ?? "_";
+    b.epic ||= env.ASDLC_EPIC;
+    if (!b.epic) fail("the brief needs an `epic` field (or ASDLC_EPIC): it decides where the brief is filed and which epic scope bounds it");
     try { core.checkBriefAuthority(dir, b, role()); } catch (e) { fail(e.message); }
     const epic = b.epic;
     const p = join(dir, "docs/handoffs", epic, `${b.id}.brief.json`);
@@ -146,7 +147,8 @@ switch (cmd) {
       const errs = core.validate("handoff", h);
       if (errs.length) fail(errs.join("\n"));
       if (h.status === "done") { try { core.checkCandidate(work, h); } catch (e) { fail(e.message); } }
-      const epic = h.epic || env.ASDLC_EPIC || "_";
+      const epic = h.epic || env.ASDLC_EPIC;
+      if (!epic) fail("the handoff needs an `epic` field (or ASDLC_EPIC): without it the stop gate cannot find your handoff");
       const p = join(dir, "docs/handoffs", epic, `${h.brief_id}.handoff.json`);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, JSON.stringify({ ...h, submitted_by: env.ASDLC_AGENT_ID ?? null, submitted_at: new Date().toISOString() }, null, 2) + "\n");
@@ -367,7 +369,7 @@ switch (cmd) {
       const lines = [
         `asdlc is active in this repo. Role: ${r ?? "not set (main session acts as Supervisor)"}. Runtime: ${env.ASDLC_RUNTIME ?? "native"}.`,
         "Run the asdlc CLI as `.asdlc/bin/asdlc` (installed this session).",
-        `Load the asdlc:${r === "lead" ? "lead" : r === "peer" || r === "reviewer" ? "peer" : r === "uat-verifier" ? "uat" : "supervisor"} skill before acting.`,
+        `Load the asdlc:${r === "lead" ? "lead" : r === "peer" ? "peer" : r === "reviewer" || r === "comment-sicko" ? "protocol" : r === "uat-verifier" ? "uat" : "supervisor"} skill before acting.`,
         `Feature phases: ${JSON.stringify(Object.fromEntries(Object.entries(s.features ?? {}).map(([k, v]) => [k, v.phase])))}`,
       ];
       if (core.andonRaised(pdir)) lines.push("ANDON is raised: do not spawn agents; report to the Supervisor.");

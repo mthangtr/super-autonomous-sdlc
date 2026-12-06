@@ -1,0 +1,96 @@
+// Who is calling, and what that caller may do, must come out the same whichever
+// runtime launched it (native subagent, Paseo agent, or a subagent inside a Paseo
+// agent), so a role's skill never hits a guard meant for a different role.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
+import { claimBrief, scopeDecision, decideStop, bashDecision } from "../lib/core.mjs";
+
+function proj() {
+  const d = mkdtempSync(join(tmpdir(), "consistency-"));
+  const git = (...a) => execFileSync("git", a, { cwd: d, stdio: "pipe" }).toString().trim();
+  git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t");
+  mkdirSync(join(d, ".asdlc"), { recursive: true });
+  writeFileSync(join(d, ".asdlc/state.json"), JSON.stringify({ version: 1, features: {} }));
+  mkdirSync(join(d, "docs/handoffs/auth"), { recursive: true });
+  writeFileSync(join(d, "docs/handoffs/auth/epic.brief.json"), JSON.stringify({ id: "epic", epic: "auth", outcome: "o", why: "w", write_scope: ["src/auth/**"], acceptance_evidence: "tests" }));
+  writeFileSync(join(d, "app.txt"), "v1");
+  git("add", "-A"); git("commit", "-qm", "init");
+  return { d, git };
+}
+const write = (d, input, env, rel) => scopeDecision({ projectDir: d, input, env, filePath: join(d, rel) }).allow;
+const bash = (d, input, env, command) => bashDecision({ projectDir: d, input: { ...input, tool_input: { command } }, env }).allow;
+
+test("a subagent is the role it was spawned as, even inside a Paseo agent with another role", () => {
+  const { d } = proj();
+  const verifier = { agent_type: "asdlc:uat-verifier", agent_id: "v1" };
+  assert.equal(bash(d, verifier, { ASDLC_ROLE: "supervisor" }, ".asdlc/bin/asdlc evidence record --feature f --ac AC-f-1"), true);
+  const reviewer = { agent_type: "asdlc:reviewer", agent_id: "r1" };
+  assert.equal(bash(d, reviewer, { ASDLC_ROLE: "lead" }, ".asdlc/bin/asdlc handoff decide auth B-1 accept --reason x"), false);
+});
+
+test("a Paseo Lead launched with its epic's scope is held to it", () => {
+  const { d } = proj();
+  const env = { ASDLC_ROLE: "lead", ASDLC_EPIC: "auth", ASDLC_WRITE_SCOPE: "src/auth/**" };
+  assert.equal(write(d, {}, env, "src/auth/a.ts"), true);
+  assert.equal(write(d, {}, env, "docs/plans/active/auth.md"), true);
+  assert.equal(write(d, {}, env, "other/y.ts"), false);
+});
+
+test("a claim made under ASDLC_AGENT_ID binds a Paseo Lead that has no subagent id", () => {
+  const { d } = proj();
+  claimBrief(d, { agentId: "paseo-lead-1", epic: "auth", brief: "epic" });
+  const env = { ASDLC_ROLE: "lead", ASDLC_AGENT_ID: "paseo-lead-1" };
+  assert.equal(write(d, {}, env, "src/auth/a.ts"), true);
+  assert.equal(write(d, {}, env, "other/y.ts"), false);
+});
+
+test("the native main session is the Supervisor for writes too", () => {
+  const { d } = proj();
+  assert.equal(write(d, {}, {}, "docs/product/auth/spec.md"), true);
+  assert.equal(write(d, {}, {}, "src/auth/a.ts"), false);
+});
+
+test("a reviewer needs no brief: it writes only scratch files and may stop without a handoff", () => {
+  const { d } = proj();
+  const reviewer = { agent_type: "asdlc:reviewer", agent_id: "r1" };
+  assert.equal(write(d, reviewer, {}, ".asdlc/tmp/mutant.js"), true);
+  assert.equal(write(d, reviewer, {}, "src/auth/a.ts"), false);
+  assert.equal(decideStop({ projectDir: d, input: { ...reviewer, session_id: "s" } }).block, false);
+});
+
+test("comment-sicko reports only: every write is refused", () => {
+  const { d } = proj();
+  const sicko = { agent_type: "asdlc:comment-sicko", agent_id: "c1" };
+  assert.equal(write(d, sicko, {}, "src/auth/a.ts"), false);
+  assert.equal(write(d, sicko, { ASDLC_ROLE: "lead", ASDLC_WRITE_SCOPE: "src/auth/**" }, "src/auth/a.ts"), false);
+});
+
+test("a delivered feature stays delivered when later product commits land", () => {
+  const { d, git } = proj();
+  writeFileSync(join(d, ".asdlc/state.json"), JSON.stringify({ version: 1, features: { f: { phase: "delivered" } } }));
+  writeFileSync(join(d, "app.txt"), "v2");
+  git("add", "-A"); git("commit", "-qm", "next epic");
+  assert.equal(decideStop({ projectDir: d, input: { session_id: "s" } }).block, false);
+});
+
+const CLI = join(dirname(fileURLToPath(import.meta.url)), "../bin/asdlc.mjs");
+test("a handoff or brief with no epic is refused instead of filed under _", () => {
+  const { d } = proj();
+  const run = (args, env = {}) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "", ASDLC_EPIC: "", ...env }, encoding: "utf8" });
+  const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: d }).toString().trim();
+  const h = join(d, ".asdlc/h.json");
+  writeFileSync(h, JSON.stringify({ status: "done", brief_id: "B-1", candidate: { sha }, paths: [], verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, escalation: "none", residual_risk: "none" }));
+  const r = run(["handoff", "submit", h], { ASDLC_ROLE: "peer" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /epic/);
+  const b = join(d, ".asdlc/b.json");
+  writeFileSync(b, JSON.stringify({ id: "B-1", outcome: "o", why: "w", write_scope: ["src/auth/**"], acceptance_evidence: "t" }));
+  const w = run(["brief", "write", b], { ASDLC_ROLE: "lead" });
+  assert.notEqual(w.status, 0);
+  assert.match(w.stderr, /epic/);
+});

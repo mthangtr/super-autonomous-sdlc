@@ -5,7 +5,7 @@ import { join, relative, basename, isAbsolute, matchesGlob, dirname } from "node
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
-export const ROLES = ["supervisor", "lead", "peer", "reviewer", "uat-verifier"];
+export const ROLES = ["supervisor", "lead", "peer", "reviewer", "uat-verifier", "comment-sicko"];
 export const LEVELS = [
   "type-check-only",
   "unit-test-verified",
@@ -199,10 +199,14 @@ export function acceptancePath(dir, feature) {
 
 // ---------- roles ----------
 
+// A subagent is the role it was spawned as: inside a Paseo agent it inherits the
+// parent's ASDLC_ROLE env, which must not lend it the parent's authority.
 export function resolveRole(input = {}, env = {}) {
-  if (ROLES.includes(env.ASDLC_ROLE)) return env.ASDLC_ROLE;
   const m = /^asdlc:([\w-]+)$/.exec(input.agent_type ?? "");
-  return m && ROLES.includes(m[1]) ? m[1] : null;
+  const spawnedAs = m && ROLES.includes(m[1]) ? m[1] : null;
+  if (input.agent_id && spawnedAs) return spawnedAs;
+  if (ROLES.includes(env.ASDLC_ROLE)) return env.ASDLC_ROLE;
+  return spawnedAs;
 }
 
 // ---------- epic authority ----------
@@ -250,8 +254,9 @@ function briefContext(dir, input, env) {
   if (env.ASDLC_BRIEF || env.ASDLC_WRITE_SCOPE) {
     return { epic: env.ASDLC_EPIC ?? "_", brief: env.ASDLC_BRIEF, scope: env.ASDLC_WRITE_SCOPE?.split(",").map((s) => s.trim()).filter(Boolean) };
   }
-  if (input.agent_id && existsSync(claimPath(dir, input.agent_id))) {
-    const c = JSON.parse(readFileSync(claimPath(dir, input.agent_id), "utf8"));
+  const id = input.agent_id ?? env.ASDLC_AGENT_ID;
+  if (id && existsSync(claimPath(dir, id))) {
+    const c = JSON.parse(readFileSync(claimPath(dir, id), "utf8"));
     const b = join(dir, "docs/handoffs", c.epic, `${c.brief}.brief.json`);
     const scope = existsSync(b) ? JSON.parse(readFileSync(b, "utf8")).write_scope : undefined;
     return { ...c, scope };
@@ -267,7 +272,7 @@ function handoffPath(dir, epic, brief) {
 
 function stopProblems(dir, role, env, input) {
   const problems = [];
-  const ctx = ["peer", "reviewer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;
+  const ctx = ["peer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;
   if (ctx?.brief) {
     const p = handoffPath(dir, ctx.epic, ctx.brief);
     if (!existsSync(p)) {
@@ -279,12 +284,11 @@ function stopProblems(dir, role, env, input) {
   }
   const state = readState(dir);
   for (const [f, s] of Object.entries(state.features ?? {})) {
-    if (s.phase === "uat-passed" || s.phase === "delivered") {
+    // delivered is terminal: `phase set delivered` already proved UAT and G2 at that
+    // SHA, and later product commits belong to other work.
+    if (s.phase === "uat-passed") {
       const u = uatStatus(dir, f);
       if (!u.complete) problems.push(`feature ${f} is marked ${s.phase} but UAT is incomplete: ${u.problems.join("; ")}`);
-    }
-    if (s.phase === "delivered" && !existsSync(acceptancePath(dir, f))) {
-      problems.push(`feature ${f} is marked delivered without the human's G2 acceptance (asdlc accept ${f})`);
     }
   }
   return problems;
@@ -319,7 +323,7 @@ export function decideStop({ projectDir, input = {}, env = {} }) {
 }
 
 function escalate(dir, role, ctx, reason) {
-  if (ctx?.brief && ["peer", "reviewer", "uat-verifier"].includes(role)) {
+  if (ctx?.brief && ["peer", "uat-verifier"].includes(role)) {
     const p = handoffPath(dir, ctx.epic, ctx.brief);
     if (!existsSync(p)) {
       mkdirSync(join(p, ".."), { recursive: true });
@@ -344,6 +348,8 @@ function escalate(dir, role, ctx, reason) {
 const ROLE_SCOPES = {
   supervisor: ["docs/product/**", "docs/decisions/**"],
   "uat-verifier": [".asdlc/tmp/**"],
+  reviewer: [".asdlc/tmp/**"],
+  "comment-sicko": [],
 };
 
 export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
@@ -356,12 +362,12 @@ export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
   const work = recordRoot(fileWork) === dir ? fileWork : workRoot(projectDir);
   const rel = relative(work, realish(abs));
   if (rel.startsWith("..")) return { allow: true };
-  const role = resolveRole(input, env);
+  const role = callerRole(input, env);
   if (CLI_OWNED.some((g) => matchesGlob(rel, g))) {
     return { allow: false, reason: `${rel} is written only by the asdlc CLI (handoff submit, evidence record, phase set) so the record stays trustworthy` };
   }
   let scope = ROLE_SCOPES[role];
-  if (role === "peer" || role === "reviewer" || role === "lead") {
+  if (role === "peer" || role === "lead") {
     const ctx = briefContext(dir, input, env);
     if (ctx?.scope) scope = role === "lead" ? [...ctx.scope, "docs/plans/**", "docs/decisions/**"] : ctx.scope;
     else if (input.agent_id && !env.ASDLC_ROLE) {
