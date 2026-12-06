@@ -1,6 +1,8 @@
 <!-- prettier-ignore -->
 <div align="center">
 
+<img src="docs/images/logo.png" alt="" align="center" height="64" />
+
 # Super Autonomous SDLC
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-d97757?style=flat-square)](https://code.claude.com/docs/en/plugins)
@@ -11,6 +13,8 @@
 You state what you want and judge the result. Agents do everything in between.
 
 [Overview](#overview) • [Get started](#getting-started) • [Use with Paseo](#use-with-paseo) • [What code enforces](#what-code-enforces) • [Development](#development)
+
+![Flow: a Supervisor branches to two Leads, each to two Peers; their work converges into a reviewed demo video and a check mark](docs/images/banner.png)
 
 </div>
 
