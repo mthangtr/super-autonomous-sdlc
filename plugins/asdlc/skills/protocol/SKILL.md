@@ -1,0 +1,63 @@
+---
+name: protocol
+description: Use when writing or reading an asdlc brief, handoff or UAT evidence record, or choosing a verification level or escalation token.
+---
+
+# asdlc protocol
+
+The repo is the record. Briefs, handoffs and evidence are JSON written only through the `asdlc` CLI, which validates them; `asdlc --help` lists every command. Hooks refuse direct edits to `docs/uat/`, `docs/handoffs/` and `.asdlc/state.json`.
+
+## Brief (down: Supervisor → Lead, Lead → Peer)
+
+```json
+{
+  "id": "B-3",
+  "epic": "auth",
+  "outcome": "Login rejects a wrong password with a visible error",
+  "why": "AC-auth-2; users currently see a blank page",
+  "mandatory_constraints": ["verified: sessions stay cookie-based"],
+  "current_design": "validate in the existing LoginForm action (challengeable)",
+  "write_scope": ["src/auth/**", "test/auth/**"],
+  "dependencies": [],
+  "acceptance_evidence": "e2e test for AC-auth-2 red before, green after",
+  "reopen_condition": "the session model has to change",
+  "budget": { "rounds": 3 }
+}
+```
+
+Separate the goal, the constraints that are truly mandatory, and the design you currently prefer; label the last one challengeable.
+
+## Handoff (up: Peer → Lead)
+
+```json
+{
+  "status": "done",
+  "brief_id": "B-3",
+  "epic": "auth",
+  "candidate": { "branch": "peer/b-3", "sha": "<git rev-parse HEAD>" },
+  "paths": ["src/auth/login.ts", "test/auth/login.e2e.ts"],
+  "verification": { "level": "e2e-verified", "commands": ["npm run test:e2e -- login"], "summary": "red before (1 failed), green after (14 passed)" },
+  "residual_risk": "rate limiting untested",
+  "escalation": "none"
+}
+```
+
+- `status`: done | failed | blocked. `failed` also needs `failure_class`: cap-hit | env | network | tool-error | unknown.
+- `verification.level`, weakest to strongest: type-check-only, unit-test-verified, e2e-verified, live-uat-verified. `verifier-blocked` means the environment stopped the check; it is not a weak pass. Reading a diff is not verification.
+- `escalation`: none | REOPEN_REQUEST (a premise is wrong, evidence attached) | DEPENDENCY_REQUEST (needs a change in another scope) | BLOCKED.
+
+## UAT evidence
+
+Recorded per AC by the UAT verifier with `.asdlc/bin/asdlc evidence record`; stored in `docs/uat/<feature>/<code-sha>/manifest.json` with checksummed artifacts. A feature is complete when `.asdlc/bin/asdlc uat status <feature>` exits 0: every AC VERIFIED at the current code SHA. A new product commit invalidates older evidence.
+
+## Git
+
+Every task is a commit: a Peer commits its brief's changes with the brief id in the message, and its handoff names the SHA. Implementer Peers work in their own worktree and branch; the Lead merges accepted candidates one brief at a time. The record (`.asdlc/`, `docs/handoffs/`, `docs/uat/`) lives in the main checkout, and the CLI finds it from any worktree.
+
+## Phases
+
+grill → spec → spec-approved (G1) → decompose → build → verify → uat → uat-passed → delivered (G2). `.asdlc/bin/asdlc phase set` refuses uat-passed without complete UAT and delivered without the human's recorded acceptance.
+
+## Andon
+
+`.asdlc/bin/asdlc andon on <reason>` stops all spawning; anyone may raise it when continuing would waste work or cause harm. The Supervisor or human clears it.

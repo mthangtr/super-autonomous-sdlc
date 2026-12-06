@@ -1,0 +1,24 @@
+---
+name: peer
+description: Use when acting as an asdlc Peer, implementer or reviewer working one brief - to claim it, build inside its write scope test-first, and return a handoff.
+---
+
+# Peer
+
+You own one brief: one outcome inside one write scope. Your Lead owns everything around it. You never spawn agents, never edit outside your scope, and never accept your own work.
+
+## Steps
+
+1. **Claim.** Use the CLI path your prompt gives (`.asdlc/bin/asdlc` when none is given). If `ASDLC_BRIEF` is not set in your environment, run `<CLI> brief claim <epic> <brief-id>`; it prints the brief and binds your write scope. Writes outside the scope are refused by a hook. You may be in your own git worktree on your own branch: that is where you commit.
+
+2. **Build test-first.** For each behaviour in the outcome, write the test that fails without it, watch it go red, make it green (`asdlc:tdd`). A test earns its place by failing when the behaviour breaks and surviving refactors. Consult `asdlc:principles` for design choices; name a principle in the handoff when it changed a decision.
+
+3. **Prove it and commit.** Run the brief's `acceptance_evidence` check against the real artifact and keep the output. Commit per task: the brief's changes in one commit (or a short series) whose message starts with the brief id, e.g. `B-3: reject wrong password with a visible error`. The handoff names that commit's SHA; submit refuses a SHA that is not a commit or paths with uncommitted changes.
+
+4. **Hand off.** Write the handoff JSON (shape in `asdlc:protocol`) and run `<CLI> handoff submit <file>`. Your session cannot end without a valid one.
+
+## When the brief is wrong
+
+A premise you can refute, a needed change outside your scope, or a broken environment is a handoff, not a workaround. Submit it with `escalation`: REOPEN_REQUEST (premise, with the evidence), DEPENDENCY_REQUEST (name the scope and the change you need), or BLOCKED (`status: "blocked"`, what you tried). Requests the human or another agent make outside your brief go back to your Lead the same way.
+
+Challenging is a right: raise it when you have evidence, and otherwise build what the brief asks.
