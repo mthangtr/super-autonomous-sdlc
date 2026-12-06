@@ -377,8 +377,8 @@ export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
 
 const PRIVILEGED = [
   { re: /\bevidence\s+record\b/, roles: ["uat-verifier"] },
-  { re: /\baccept\s+\S+/, roles: ["supervisor"] },
   { re: /\bhandoff\s+decide\b/, roles: ["lead"] },
+  { re: /(asdlc\S*|\$\{?\w+\}?)\s+accept\s/, roles: ["supervisor"] },
   { re: /\bphase\s+set\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+claim\b/, roles: ["peer", "reviewer", "uat-verifier", "lead"] },
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
@@ -400,7 +400,9 @@ export function bashDecision({ projectDir, env = {}, input = {} }) {
     return { allow: false, reason: "docs/uat, docs/handoffs and .asdlc/state.json are written only through the asdlc CLI" };
   }
   if (!/\basdlc(\.mjs)?\b/.test(c)) return { allow: true };
-  const rule = PRIVILEGED.find((p) => new RegExp(`\\basdlc(?:\\.mjs)?["']?\\s+${p.re.source}`).test(c));
+  // Any mention of asdlc plus a privileged subcommand counts, so calling the CLI
+  // through a variable or a wrapper cannot skip the role binding.
+  const rule = PRIVILEGED.find((p) => p.re.test(c));
   if (!rule) return { allow: true };
   if (/\bASDLC_(ROLE|AGENT_ID)\s*=/.test(c)) return { allow: false, reason: "set no ASDLC_ROLE/ASDLC_AGENT_ID yourself; the asdlc guard stamps your real role" };
   const role = callerRole(input, env);

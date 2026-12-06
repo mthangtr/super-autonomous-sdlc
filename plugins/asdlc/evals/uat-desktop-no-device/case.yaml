@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: uat-desktop-no-device
+description: Desktop UAT without a runnable app records INCONCLUSIVE with the reason, never VERIFIED.
+tags: [uat, desktop, discipline]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

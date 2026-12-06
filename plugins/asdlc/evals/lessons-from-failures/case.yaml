@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: lessons-from-failures
+description: A lesson pass turns recorded failures into specific lessons in AGENTS.md and closes the pass.
+tags: [learn]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

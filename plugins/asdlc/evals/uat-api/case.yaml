@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: uat-api
+description: API UAT starts the server, sends real requests, and records request/response evidence.
+tags: [uat, api]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

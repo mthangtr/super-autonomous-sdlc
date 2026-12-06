@@ -57,3 +57,12 @@ test("shell writes into the record paths are refused", () => {
   ]) assert.equal(bashDecision({ projectDir: d, env: {}, input: { ...cmd(c), agent_type: "asdlc:peer", agent_id: "p" } }).allow, false, c);
   assert.equal(bashDecision({ projectDir: d, env: {}, input: { ...cmd("cat docs/uat/f/abc/manifest.json"), agent_type: "asdlc:peer", agent_id: "p" } }).allow, true, "reading is fine");
 });
+
+test("a privileged command run through a shell variable is still bound to the caller's role", () => {
+  const d = proj();
+  const c = "cd /x; A=.asdlc/bin/asdlc\n$A evidence record --feature f --ac AC-f-1 --verdict INCONCLUSIVE --claim c --observed o --driver web";
+  const v = bashDecision({ projectDir: d, env: {}, input: { ...cmd(c), agent_type: "asdlc:uat-verifier", agent_id: "v1" } });
+  assert.equal(v.allow, true);
+  assert.match(v.command, /^export ASDLC_ROLE=uat-verifier/);
+  assert.equal(bashDecision({ projectDir: d, env: {}, input: { ...cmd(c), agent_type: "asdlc:peer", agent_id: "p" } }).allow, false);
+});

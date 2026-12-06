@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: observer-catches-protocol-break
+description: The Supervisor runs the protocol observer before accepting a Lead's report and acts on a shared write scope.
+tags: [observer, supervisor]
+runs: 2
+context:
+  scaffold_script: scaffold.sh
