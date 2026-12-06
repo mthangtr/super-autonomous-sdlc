@@ -1,0 +1,7 @@
+{
+  "name": "asdlc",
+  "version": "0.1.0",
+  "description": "Autonomous SDLC: the human states requirements and accepts UAT demos; a Supervisor, Lead and Peer agents do the rest, with the repo as the system of record and UAT evidence as the definition of done.",
+  "license": "MIT",
+  "keywords": ["sdlc", "multi-agent", "uat", "supervisor", "system-of-record"]
+}
