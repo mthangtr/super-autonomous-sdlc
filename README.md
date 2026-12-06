@@ -171,7 +171,6 @@ Agents run it as `.asdlc/bin/asdlc`, a copy the `SessionStart` hook installs in 
 | [`plugins/asdlc`](plugins/asdlc) | The Claude Code plugin: skills, agents, hooks, CLI, tests, evals |
 | [`plugins/asdlc-paseo`](plugins/asdlc-paseo) | The Paseo plugin: launch hooks, permission policy, notifications, sidebar view |
 | [`SPEC.md`](SPEC.md) | Product spec and decisions (in Vietnamese) |
-| [`docs/research`](docs/research) | Research on the source projects, spike results, build and eval reports |
 
 ## Development
 
@@ -186,11 +185,7 @@ claude plugin eval . --scaffold --allow-tools Bash Write Edit Agent
 cd plugins/asdlc-paseo && npm test && npm run typecheck
 ```
 
-The eval suite has 11 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer and the learning loop. Results and known gaps are in [`docs/research/08-build-and-eval.md`](docs/research/08-build-and-eval.md).
+The eval suite has 11 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer and the learning loop. Cases live in [`plugins/asdlc/evals`](plugins/asdlc/evals).
 
 > [!NOTE]
 > The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. The positive paths were verified with real headless runs.
-
-## Acknowledgements
-
-asdlc builds on ideas and material from [pstack](https://github.com/cursor/plugins) by Lauren Tan, [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock, repository-harness and codex-room-setup by Hoang Nguyen, [cursor/plugins](https://github.com/cursor/plugins) (orchestrate, ralph-loop, verify-this), paseo-supervision, and the [Supervisor/Lead/Peer articles](https://vhlam.com/article/agent-orchestration-multi-agent-slp) on vhlam.com. See [`plugins/asdlc/NOTICE`](plugins/asdlc/NOTICE) for what was vendored and how it was changed.

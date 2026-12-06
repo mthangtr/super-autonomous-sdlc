@@ -1,7 +1,7 @@
 # SPEC: Super Autonomous SDLC
 
 > Trạng thái: v0.1.0, đã build và eval. Ngày 2026-12-06.
-> Cơ sở: `docs/research/00` đến `07`. Spec này chỉ nêu kết quả cần đạt, ràng buộc, rủi ro và checkpoint, không viết sẵn phần cài đặt.
+> Cơ sở: các báo cáo research nội bộ (không đưa vào repo). Spec này chỉ nêu kết quả cần đạt, ràng buộc, rủi ro và checkpoint, không viết sẵn phần cài đặt.
 
 ## 1. Sản phẩm là gì
 
@@ -286,7 +286,7 @@ Mỗi milestone có tiêu chí kiểm được. Mốc sau dùng mốc trước �
 
 ## 15. Cập nhật sau lần build đầu (v0.1.0)
 
-Những điều sau là quyết định mới hoặc bổ sung so với các mục ở trên. Kết quả kiểm chứng nằm ở `docs/research/08-build-and-eval.md`.
+Những điều sau là quyết định mới hoặc bổ sung so với các mục ở trên. Kết quả kiểm chứng nằm trong bộ eval ở `plugins/asdlc/evals`.
 
 - **Worktree và commit theo task.** Peer làm code chạy trong worktree và branch riêng: ở native mode qua `isolation: "worktree"`, ở Paseo qua `--new-workspace worktree`. Mỗi brief là một commit có tiền tố là brief id, và handoff phải ghi SHA của commit đó. `handoff submit` từ chối SHA không phải commit, và từ chối khi các path của handoff còn thay đổi chưa commit. Lead merge từng brief bằng `--no-ff`. Record (`.asdlc/`, `docs/handoffs/`, `docs/uat/`) luôn nằm ở checkout chính, CLI tìm được nó từ bất kỳ worktree nào.
 - **Epic brief.** Supervisor ghi brief của Lead với `"id": "epic"` và kèm `write_scope` của epic. Brief cho Peer phải nằm gọn trong scope đó. Việc ngoài epic thì Lead gửi lên Supervisor dưới dạng DEPENDENCY_REQUEST.
