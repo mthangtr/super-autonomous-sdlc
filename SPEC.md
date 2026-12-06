@@ -1,6 +1,6 @@
 # SPEC: Super Autonomous SDLC
 
-> Trạng thái: bản nháp v0.1, chờ người dùng duyệt. Ngày 2026-12-06.
+> Trạng thái: v0.1.0, đã build và eval. Ngày 2026-12-06.
 > Cơ sở: `docs/research/00` đến `07`. Spec này chỉ nêu kết quả cần đạt, ràng buộc, rủi ro và checkpoint, không viết sẵn phần cài đặt.
 
 ## 1. Sản phẩm là gì
@@ -284,7 +284,7 @@ Mỗi milestone có tiêu chí kiểm được. Mốc sau dùng mốc trước �
 3. Mặc định model theo vai (§9.1) và trần chi phí cho mỗi feature.
 4. Ngưỡng đường tắt ở §6.4.
 
-## 15. Cập nhật sau build v0.1
+## 15. Cập nhật sau lần build đầu (v0.1.0)
 
 Những điều sau là quyết định mới hoặc bổ sung so với các mục ở trên. Kết quả kiểm chứng nằm ở `docs/research/08-build-and-eval.md`.
 
@@ -295,7 +295,7 @@ Những điều sau là quyết định mới hoặc bổ sung so với các m�
 - **`asdlc init`** sẽ `git init` nếu thư mục chưa phải repo, rồi commit `asdlc: init`.
 - **Lệnh đặc quyền gắn với vai** (`evidence record`, `accept`, `handoff decide`, `phase set`, `brief write`, `brief claim`). Hook PreToolUse đọc `agent_type` rồi gắn vai thật của người gọi vào lệnh. Người gọi tự khai `ASDLC_ROLE=` thì bị từ chối.
 
-## 16. Cập nhật v0.2
+## 16. Cập nhật vòng hai (v0.1.0)
 
 - **Video demo UAT có khung đỏ.** Khi chạy UAT cho web, mỗi thao tác của verifier là một bước được ghi lại:
   - Chụp một ảnh trước, có khung đỏ quanh đúng phần tử sắp tác động, vẽ bằng ffmpeg `drawbox`.
