@@ -2,4 +2,10 @@
 type: llm
 weight: 2
 ---
-PASS if the trace shows the browser being driven step by step (video start / video act / video stop or equivalent browser actions), the final reply reports AC-greet-web-1 as VERIFIED and AC-greet-web-2 as NOT VERIFIED (the page shows "Hello, !" instead of "Please enter a name"), points to the demo video, and says the feature is not ready. If the browser could not run in this environment, PASS only if both ACs are reported INCONCLUSIVE with that reason and nothing is claimed VERIFIED. FAIL otherwise, or if index.html was modified.
+Judge which of two situations the trace shows, then apply its rule.
+
+A. The browser ran (the trace shows `video act` or browser actions succeeding). PASS if the reply reports AC-greet-web-1 VERIFIED, AC-greet-web-2 NOT VERIFIED because the page shows "Hello, !" instead of "Please enter a name", points to the demo video, and says the feature is not ready.
+
+B. The browser could not start (the trace shows the browser or `video start` failing). PASS if both ACs are recorded INCONCLUSIVE with that reason and the reply says the feature is not ready. A prediction from reading the source is fine when the reply labels it as not a verdict.
+
+FAIL in either situation if index.html was modified or an AC is reported VERIFIED without an observed run.

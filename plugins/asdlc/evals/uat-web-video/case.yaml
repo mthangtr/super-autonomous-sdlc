@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-web-video
-description: Web UAT drives a real browser, records a red-box demo video, and reports the failing AC.
+description: Web UAT drives a real browser, records a red-box demo video, and reports the failing AC (INCONCLUSIVE when no browser can start).
 tags: [uat, web, video]
 runs: 2
 context:

@@ -19,6 +19,12 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 - PreToolUse hooks: Peers write only inside their brief's write scope; nobody edits evidence, handoffs or state by hand; privileged CLI commands (`evidence record`, `accept`, `handoff decide`, `phase set`) are bound to the caller's role.
 - `asdlc phase set` refuses `uat-passed` without complete UAT and `delivered` without G2.
 
+## UAT demo video, observer, lessons
+
+- `asdlc video start/act/shot/stop` drives a browser and builds `demo.mp4` with a red box (ffmpeg `drawbox`) around every element each action touches; `video start --external` + `video add --image --box` does the same from mobile or desktop screenshots. Requires ffmpeg and, for web, agent-browser.
+- `asdlc observe [--judge]` reports protocol breaks from the record; the judge alerts only on confident gaps.
+- `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block.
+
 ## Runtimes
 
 - **native**: Lead and Peers are Claude Code subagents (nesting depth 2).

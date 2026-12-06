@@ -294,3 +294,15 @@ Những điều sau là quyết định mới hoặc bổ sung so với các m�
 - **CLI trong dự án.** Hook SessionStart cài CLI vào `.asdlc/bin/asdlc`, vì Bash của agent có thể bị sandbox chặn không cho chạy file trong thư mục plugin. Các đường dẫn `.asdlc/bin`, `.asdlc/lib` và `.asdlc/templates` bị khoá, agent không sửa được.
 - **`asdlc init`** sẽ `git init` nếu thư mục chưa phải repo, rồi commit `asdlc: init`.
 - **Lệnh đặc quyền gắn với vai** (`evidence record`, `accept`, `handoff decide`, `phase set`, `brief write`, `brief claim`). Hook PreToolUse đọc `agent_type` rồi gắn vai thật của người gọi vào lệnh. Người gọi tự khai `ASDLC_ROLE=` thì bị từ chối.
+
+## 16. Cập nhật v0.2
+
+- **Video demo UAT có khung đỏ.** Khi chạy UAT cho web, mỗi thao tác của verifier là một bước được ghi lại:
+  - Chụp một ảnh trước, có khung đỏ quanh đúng phần tử sắp tác động, vẽ bằng ffmpeg `drawbox`.
+  - Chụp một ảnh sau để thấy kết quả.
+  - Ghép tất cả thành `demo.mp4`, kèm phụ đề `demo.srt`.
+
+  Với mobile và desktop, verifier tự chụp màn hình rồi thêm vào bằng `--box`. Video được đính kèm làm bằng chứng cho từng AC, và Supervisor trình nó đầu tiên ở G2. Nếu môi trường không có trình duyệt, thiết bị hay simulator thì kết quả là INCONCLUSIVE, không bao giờ là VERIFIED.
+- **Observer.** `asdlc observe` kiểm các lỗi giao thức mà code tự xác định được. Thêm `--judge` thì một LLM trả lời thêm các câu hỏi về ngữ nghĩa và chỉ cảnh báo khi chắc chắn. Supervisor chạy nó sau mỗi báo cáo của Lead. Ở runtime Paseo, plugin tự chạy và gửi kết quả cho Supervisor.
+- **Vòng học.** `asdlc learn` gom các tín hiệu thất bại và ghi bài học vào AGENTS.md, tối đa 12 bài mỗi mục. Supervisor chạy nó khi bàn giao, hoặc khi có từ 3 tín hiệu mới trở lên.
+- **Agent không còn giới hạn `tools:`.** Mọi agent dùng được mọi tool, còn ranh giới quyền do hook đảm nhận.
