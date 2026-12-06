@@ -283,3 +283,14 @@ Mỗi milestone có tiêu chí kiểm được. Mốc sau dùng mốc trước �
 2. Tên plugin `asdlc` và `asdlc-paseo` có ổn không.
 3. Mặc định model theo vai (§9.1) và trần chi phí cho mỗi feature.
 4. Ngưỡng đường tắt ở §6.4.
+
+## 15. Cập nhật sau build v0.1
+
+Những điều sau là quyết định mới hoặc bổ sung so với các mục ở trên. Kết quả kiểm chứng nằm ở `docs/research/08-build-and-eval.md`.
+
+- **Worktree và commit theo task.** Peer làm code chạy trong worktree và branch riêng: ở native mode qua `isolation: "worktree"`, ở Paseo qua `--new-workspace worktree`. Mỗi brief là một commit có tiền tố là brief id, và handoff phải ghi SHA của commit đó. `handoff submit` từ chối SHA không phải commit, và từ chối khi các path của handoff còn thay đổi chưa commit. Lead merge từng brief bằng `--no-ff`. Record (`.asdlc/`, `docs/handoffs/`, `docs/uat/`) luôn nằm ở checkout chính, CLI tìm được nó từ bất kỳ worktree nào.
+- **Epic brief.** Supervisor ghi brief của Lead với `"id": "epic"` và kèm `write_scope` của epic. Brief cho Peer phải nằm gọn trong scope đó. Việc ngoài epic thì Lead gửi lên Supervisor dưới dạng DEPENDENCY_REQUEST.
+- **Claim.** Ở native mode, Lead và Peer chạy `brief claim` để gắn `agent_id` của mình với brief, nhờ đó hook biết được scope.
+- **CLI trong dự án.** Hook SessionStart cài CLI vào `.asdlc/bin/asdlc`, vì Bash của agent có thể bị sandbox chặn không cho chạy file trong thư mục plugin. Các đường dẫn `.asdlc/bin`, `.asdlc/lib` và `.asdlc/templates` bị khoá, agent không sửa được.
+- **`asdlc init`** sẽ `git init` nếu thư mục chưa phải repo, rồi commit `asdlc: init`.
+- **Lệnh đặc quyền gắn với vai** (`evidence record`, `accept`, `handoff decide`, `phase set`, `brief write`, `brief claim`). Hook PreToolUse đọc `agent_type` rồi gắn vai thật của người gọi vào lệnh. Người gọi tự khai `ASDLC_ROLE=` thì bị từ chối.
