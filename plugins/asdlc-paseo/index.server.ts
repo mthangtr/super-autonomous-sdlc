@@ -2,6 +2,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
 import { pendingGates, readState } from "./server/gates";
+import { observerAlert, runObserver } from "./server/observer";
 
 export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
@@ -34,6 +35,14 @@ export default function contribute(server: PluginServerContext) {
     if (!decision) return;
     console.log(`[asdlc] ${agent.id} ${request.name}: ${decision.behavior}`);
     await paseo.agents.ref(agent.id).respondToPermission({ requestId: request.id, response: decision });
+  });
+
+  // After a Lead's turn, run the protocol observer and send high findings to its Supervisor.
+  server.addHook("agent.turn.after", async ({ agent, outcome }, { paseo }) => {
+    if (outcome.kind !== "completed" || asRole(agent.metadata[ROLE_KEY]) !== "lead" || !agent.parentAgentId) return;
+    const report = await runObserver(agent.cwd);
+    const message = report && observerAlert(report);
+    if (message) await paseo.agents.ref(agent.parentAgentId).send(message);
   });
 
   // When the Supervisor's turn leaves a human gate open, tell the human.
