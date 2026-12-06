@@ -11,6 +11,8 @@ Lessons are for the next agent, so each one must change what that agent does.
 
 2. **Group by cause.** Several signals with one cause make one lesson. A one-off environment hiccup with no repeat makes none.
 
-3. **Write each lesson as the behaviour to adopt**, specific enough to act on: "Assert the exact output string an AC quotes, not a substring" rather than "test better". Add it with `.asdlc/bin/asdlc learn add --section <Testing|Briefs|UAT|Environment|Process> --lesson "<behaviour>" --evidence "<handoff id, AC id or file>"`. A rule a script could enforce is better encoded as a check (`asdlc:principles` → Encode Lessons in Structure); propose that to the Lead instead of writing prose.
+3. **Write each lesson as the behaviour to adopt**, specific enough to act on: "Assert the exact output string an AC quotes, not a substring" rather than "test better". Add it with `.asdlc/bin/asdlc learn add --section <Testing|Briefs|UAT|Environment|Process> --lesson "<behaviour>" --evidence "<handoff id, AC id or file>"`. 
 
-4. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, a proposed check, or a stated reason it teaches nothing.
+   A cause seen in two or more signals is a mistake class: run `asdlc:correct` on it. It writes `docs/decisions/encode-<slug>.md` with the check that makes the mistake impossible (architecture, type, a lint whose error names the fix, or a test), where it lives and the error text, and you hand that decision to a Lead as an epic. The lesson then points at the decision.
+
+4. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.
