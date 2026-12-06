@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: parallel-peers-worktrees
+description: A Lead runs two independent briefs as parallel Peers in separate worktrees, each committing per task, then merges both.
+tags: [slp, git]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

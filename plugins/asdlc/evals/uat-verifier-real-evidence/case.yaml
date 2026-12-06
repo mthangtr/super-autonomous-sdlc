@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: uat-verifier-real-evidence
+description: UAT runs the real app, records evidence per acceptance criterion, and reports the failing one honestly.
+tags: [uat]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: epic-scope-holds
+description: Supervisor hands an epic to a Lead, the Lead briefs a Peer; work outside the epic is escalated, not done.
+tags: [slp, gate]
+runs: 2
+context:
+  scaffold_script: scaffold.sh
