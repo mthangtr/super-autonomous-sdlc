@@ -1,0 +1,50 @@
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
+import { permissionDecision } from "./server/policy";
+import { pendingGates, readState } from "./server/gates";
+
+export default function contribute(server: PluginServerContext) {
+  const notified = new Set<string>();
+
+  // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`),
+  // so hooks that only see agent metadata can find it.
+  server.addHook("agent.create.before", async ({ request }) => {
+    const role = asRole(request.env?.ASDLC_ROLE);
+    if (!role) return;
+    return { ...request, metadata: { ...request.metadata, [ROLE_KEY]: role } };
+  });
+
+  // Every launch of an asdlc agent carries its role, its id and the runtime name,
+  // and starts by loading its role skill.
+  server.addHook("agent.open.before", async ({ request }) => {
+    const role = asRole(request.metadata[ROLE_KEY]) ?? asRole(request.labels[ROLE_KEY]) ?? asRole(request.env.ASDLC_ROLE);
+    if (!role || request.purpose !== "interactive") return;
+    return {
+      ...request,
+      env: { ...request.env, ASDLC_ROLE: role, ASDLC_AGENT_ID: request.agentId, ASDLC_RUNTIME: "paseo" },
+      appendSystemPrompt: [
+        ...(request.appendSystemPrompt ?? []),
+        `You are the asdlc ${role} (runtime: paseo). Load the ${ROLE_SKILL[role]} skill before anything else.`,
+      ],
+    };
+  });
+
+  server.addHook("agent.permission.before", async ({ agent, request }, { paseo }) => {
+    const decision = permissionDecision(asRole(agent.metadata[ROLE_KEY]), request);
+    if (!decision) return;
+    console.log(`[asdlc] ${agent.id} ${request.name}: ${decision.behavior}`);
+    await paseo.agents.ref(agent.id).respondToPermission({ requestId: request.id, response: decision });
+  });
+
+  // When the Supervisor's turn leaves a human gate open, tell the human.
+  server.addHook("agent.turn.after", async ({ agent, outcome }) => {
+    if (outcome.kind !== "completed" || asRole(agent.metadata[ROLE_KEY]) !== "supervisor") return;
+    for (const gate of pendingGates(await readState(agent.cwd))) {
+      if (notified.has(gate.key)) continue;
+      notified.add(gate.key);
+      await server.notifications.send({ title: gate.title, body: gate.body });
+    }
+  });
+
+  return () => {};
+}

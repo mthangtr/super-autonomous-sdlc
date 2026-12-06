@@ -1,0 +1,8 @@
+{
+  "id": "asdlc-paseo",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.19.2"
+  },
+  "name": "asdlc"
+}
