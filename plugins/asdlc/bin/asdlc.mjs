@@ -6,6 +6,9 @@ import * as require_fs from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as core from "../lib/core.mjs";
+import * as video from "../lib/video.mjs";
+import { observe, judgeFindings } from "../lib/observe.mjs";
+import * as learn from "../lib/learn.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const cwdDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -45,9 +48,20 @@ const HELP = `asdlc <command>
   phase set <feature> <phase>            move a feature; uat-passed and delivered are checked
   accept <feature> --decision accept|reject --note <the human's words>   record G2
   andon on <reason> | off | status       stop or resume all spawning
+  video start <name> <url>               start a recorded UAT browser session (agent-browser)
+  video act <name> <click|fill|type|select|check|hover|press> <selector> [text] --label "<what and why>"
+                                         do one action: red-box shot before, shot after
+  video shot <name> --label "<what you verify>"   capture the current screen as a step
+  video start <name> --external          session fed by your own screenshots (mobile simulator, desktop app)
+  video add <name> --image <png> [--box x,y,w,h] --label <text>   add an external screenshot step
+  video stop <name>                      build demo.mp4 (red boxes on every action) + captions
+  observe [--judge] [--json]             protocol findings from the record (exit 4 on high findings)
+  learn collect | mark                   failure signals since the last lesson pass / close the pass
+  learn add --section S --lesson L --evidence E   add a lesson to AGENTS.md (12 per section)
   hook stop|pre-tool|session-start       hook entry points (read hook JSON on stdin)`;
 
 const env = process.env;
+const relativeTo = (p) => p.startsWith(dir + "/") ? p.slice(dir.length + 1) : p;
 
 // Copy the CLI into the project so agents whose Bash sandbox cannot reach the
 // plugin folder can still run it as .asdlc/bin/asdlc. Hooks forbid editing the copy.
@@ -210,6 +224,124 @@ switch (cmd) {
     else out(core.andonRaised(dir) ? readFileSync(p, "utf8") : "clear");
     break;
   }
+  case "video": {
+    requireActive();
+    const f = flags(rest);
+    const name = f._[0];
+    if (!name || !/^[\w-]+$/.test(name)) fail("usage: video <start|act|shot|stop> <name> ...");
+    const vdir = join(dir, ".asdlc/tmp/video", name);
+    const sessionPath = join(vdir, "session.json");
+    const { execFileSync } = await import("node:child_process");
+    const ab = (...a) => execFileSync("agent-browser", ["--session", `asdlc-${name}`, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const load = () => { if (!existsSync(sessionPath)) fail(`no video session ${name}; run video start first`); return JSON.parse(readFileSync(sessionPath, "utf8")); };
+    const save = (s) => writeFileSync(sessionPath, JSON.stringify(s, null, 2));
+    const shot = (file) => { ab("screenshot", join(vdir, file)); return join(vdir, file); };
+    if (sub === "start" && f.external) {
+      mkdirSync(vdir, { recursive: true });
+      save({ name, external: true, viewportWidth: null, steps: [] });
+      out(`external video session ${name}: add screenshots with video add`);
+    } else if (sub === "add") {
+      const s = load();
+      if (typeof f.image !== "string" || !existsSync(f.image)) fail("usage: video add <name> --image <png> [--box x,y,w,h] --label <text>");
+      const n = String(s.steps.length).padStart(2, "0");
+      const img = join(vdir, `${n}-shot.png`);
+      (await import("node:fs")).copyFileSync(f.image, img);
+      let box = null;
+      if (typeof f.box === "string") {
+        const [x, y, width, height] = f.box.split(",").map(Number);
+        if ([x, y, width, height].some(Number.isNaN)) fail("--box is x,y,w,h in image pixels");
+        box = { x, y, width, height };
+      }
+      const label = typeof f.label === "string" ? f.label : `step ${n}`;
+      s.steps.push(box ? { label, box, before: img, after: img, scale: 1 } : { label, after: img });
+      save(s);
+      out(`added step ${n}${box ? " with red box" : ""}`);
+    } else if (sub === "start") {
+      const url = f._[1];
+      if (!url) fail("usage: video start <name> <url>");
+      mkdirSync(vdir, { recursive: true });
+      ab("record", "start", join(vdir, "raw.webm"), url);
+      const viewportWidth = Number(ab("eval", "window.innerWidth").trim().split("\n").pop()) || null;
+      const s = { name, url, viewportWidth, steps: [{ label: `open ${url}`, after: shot("00-start.png") }] };
+      save(s);
+      out(`recording ${name}; viewport ${viewportWidth}px`);
+    } else if (sub === "act") {
+      const s = load();
+      const [, action, selector, ...text] = f._;
+      if (!action || !selector) fail("usage: video act <name> <action> <selector> [text] --label <what and why>");
+      const n = String(s.steps.length).padStart(2, "0");
+      let box = null;
+      if (action !== "press") {
+        try { box = JSON.parse(ab("get", "box", selector, "--json")).data; } catch {}
+      }
+      const before = shot(`${n}-before.png`);
+      let ok = true, output = "";
+      try { output = ab(action, ...(action === "press" ? [selector] : [selector, ...text])); } catch (e) { ok = false; output = String(e.stderr || e.message); }
+      try { ab("wait", "400"); } catch {}
+      const after = shot(`${n}-after.png`);
+      s.steps.push({ label: typeof f.label === "string" ? f.label : `${action} ${selector} ${text.join(" ")}`.trim(), action, selector, box, before, after, ok, output: output.slice(0, 500) });
+      save(s);
+      out(`${ok ? "ok" : "FAILED"}: ${action} ${selector}${box ? "" : " (no box found: no red box for this step)"}`);
+      if (!ok) process.exit(1);
+    } else if (sub === "shot") {
+      const s = load();
+      const n = String(s.steps.length).padStart(2, "0");
+      s.steps.push({ label: typeof f.label === "string" ? f.label : "check", after: shot(`${n}-check.png`) });
+      save(s);
+      out(`captured step ${n}`);
+    } else if (sub === "stop") {
+      const s = load();
+      if (!s.external) {
+        try { ab("record", "stop"); } catch {}
+        try { ab("close"); } catch {}
+      }
+      if (!s.steps.length) fail("no steps recorded");
+      const frames = [], captions = [];
+      let clock = 0;
+      const push = (image, duration, label) => { frames.push({ image, duration }); if (label) captions.push({ t: clock + 0.3, label }); clock += duration; };
+      for (const st of s.steps) {
+        if (st.before) {
+          const boxed = st.before.replace(/\.png$/, "-boxed.png");
+          video.annotateImage({ input: st.before, output: boxed, box: st.box, viewportWidth: s.viewportWidth, scale: st.scale });
+          push(boxed, 1.8, st.label);
+          push(st.after, 1.2);
+        } else push(st.after, 1.5, st.label);
+      }
+      const demo = join(vdir, "demo.mp4");
+      video.stepsToVideo({ frames, output: demo });
+      video.writeCaptions(join(vdir, "demo.srt"), captions, { before: 0.3, after: 1.2 });
+      out({ demo: relativeTo(demo), captions: relativeTo(join(vdir, "demo.srt")), raw: existsSync(join(vdir, "raw.webm")) ? relativeTo(join(vdir, "raw.webm")) : null, steps: s.steps.length });
+    } else fail("usage: video <start|act|shot|stop> <name> ...");
+    break;
+  }
+  case "observe": {
+    requireActive();
+    const f = flags([sub, ...rest].filter(Boolean));
+    const r = observe(dir);
+    const judged = f.judge ? await judgeFindings(r.questions) : null;
+    const report = { at: new Date().toISOString(), findings: r.findings, judge: judged };
+    mkdirSync(join(dir, ".asdlc/observer"), { recursive: true });
+    writeFileSync(join(dir, ".asdlc/observer/latest.json"), JSON.stringify(report, null, 2));
+    if (f.json) out(report);
+    else {
+      const lines = r.findings.map((x) => `[${x.severity}] ${x.rule} (${x.epic}): ${x.detail}`);
+      for (const a of judged?.alerts ?? []) lines.push(`[judge] ${a.id}: ${a.why}`);
+      if (judged?.error) lines.push(`[judge unavailable] ${judged.error}`);
+      out(lines.length ? lines.join("\n") : "no findings");
+    }
+    process.exit(r.findings.some((x) => x.severity === "high") || judged?.alerts?.length ? 4 : 0);
+  }
+  case "learn": {
+    requireActive();
+    if (sub === "collect") out(learn.collectSignals(dir));
+    else if (sub === "mark") { learn.markLearned(dir); out("lesson pass closed"); }
+    else if (sub === "add") {
+      const f = flags(rest);
+      if (typeof f.section !== "string" || typeof f.lesson !== "string") fail("usage: learn add --section S --lesson L --evidence E");
+      out(learn.addLesson(dir, { section: f.section, lesson: f.lesson, evidence: typeof f.evidence === "string" ? f.evidence : undefined }));
+    } else fail("usage: learn collect | mark | add ...");
+    break;
+  }
   case "hook": {
     let input = {};
     try { input = JSON.parse(readStdin() || "{}"); } catch {}
@@ -239,6 +371,10 @@ switch (cmd) {
         `Feature phases: ${JSON.stringify(Object.fromEntries(Object.entries(s.features ?? {}).map(([k, v]) => [k, v.phase])))}`,
       ];
       if (core.andonRaised(pdir)) lines.push("ANDON is raised: do not spawn agents; report to the Supervisor.");
+      if (!r || r === "supervisor") {
+        const n = learn.collectSignals(pdir).length;
+        if (n >= 3) lines.push(`${n} new failure signals since the last lesson pass: run the asdlc:learn skill before new work.`);
+      }
       out({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: lines.join("\n") } });
     }
     break;

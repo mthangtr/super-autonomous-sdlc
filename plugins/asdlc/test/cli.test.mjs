@@ -89,3 +89,17 @@ test("the installed CLI copy cannot be edited by agents", () => {
   const b = p.run(["hook", "pre-tool"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "echo x > .asdlc/bin/asdlc.mjs" } }));
   assert.equal(JSON.parse(b.stdout).hookSpecificOutput.permissionDecision, "deny");
 });
+
+test("video from external screenshots (mobile/desktop): red box from --box, demo.mp4 built", { skip: (() => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return false; } catch { return true; } })() }, () => {
+  const p = project();
+  p.run(["init"]);
+  const shot = join(p.dir, "s1.png");
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=white:s=200x400", "-frames:v", "1", shot]);
+  assert.equal(p.run(["video", "start", "app", "--external"]).status, 0);
+  const a = p.run(["video", "add", "app", "--image", shot, "--box", "20,40,100,50", "--label", "Tap Login"]);
+  assert.equal(a.status, 0, a.stderr);
+  assert.equal(p.run(["video", "add", "app", "--image", shot, "--label", "Dashboard shown"]).status, 0);
+  const s = p.run(["video", "stop", "app"]);
+  assert.equal(s.status, 0, s.stderr);
+  assert.ok(existsSync(join(p.dir, ".asdlc/tmp/video/app/demo.mp4")));
+});
