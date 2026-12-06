@@ -44,4 +44,4 @@ A change confined to one write scope, touching no shared API or invariant, under
 
 ## Asking the human
 
-Batch questions. Give each a recommended answer, worded so "yes" accepts it. Ask only for decisions; facts you look up.
+Run `asdlc:unslop` on the spec and on every G1, G2 and delivery message before the human reads it. Batch questions. Give each a recommended answer, worded so "yes" accepts it. Ask only for decisions; facts you look up.

@@ -11,7 +11,7 @@ You own one brief: one outcome inside one write scope. Your Lead owns everything
 
 1. **Claim.** Use the CLI path your prompt gives (`.asdlc/bin/asdlc` when none is given). If `ASDLC_BRIEF` is not set in your environment, run `<CLI> brief claim <epic> <brief-id>`; it prints the brief and binds your write scope. Writes outside the scope are refused by a hook. You may be in your own git worktree on your own branch: that is where you commit.
 
-2. **Build test-first.** For each behaviour in the outcome, write the test that fails without it, watch it go red, make it green (`asdlc:tdd`). A test earns its place by failing when the behaviour breaks and surviving refactors. Consult `asdlc:principles` for design choices; name a principle in the handoff when it changed a decision.
+2. **Build test-first.** Before changing code you have not worked in, run `asdlc:how` on it; before changing code whose reason you do not know, `asdlc:why`. For each behaviour in the outcome, write the test that fails without it, watch it go red, make it green (`asdlc:tdd`). A test earns its place by failing when the behaviour breaks and surviving refactors. Consult `asdlc:principles` for design choices; name a principle in the handoff when it changed a decision.
 
 3. **Prove it and commit.** Run the brief's `acceptance_evidence` check against the real artifact and keep the output. Commit per task: the brief's changes in one commit (or a short series) whose message starts with the brief id, e.g. `B-3: reject wrong password with a visible error`. The handoff names that commit's SHA; submit refuses a SHA that is not a commit or paths with uncommitted changes.
 
