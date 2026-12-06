@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: lead-strips-comments
+description: Finishing an epic, the Lead runs the comment review on the epic diff, deletes narration and dead code, and keeps the license header and the vendor gotcha.
+tags: [lead, quality]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

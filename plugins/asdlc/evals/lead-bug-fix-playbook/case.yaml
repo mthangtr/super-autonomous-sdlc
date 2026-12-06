@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: lead-bug-fix-playbook
+description: A bug epic runs on the bug-fix playbook - the plan names it, the bug is reproduced by a failing test before the fix, and the report gives the root cause.
+tags: [lead, playbook]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

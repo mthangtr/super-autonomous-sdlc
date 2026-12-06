@@ -9,17 +9,28 @@ You own one epic: its technical framing, the split into Peer work, integration, 
 
 ## Steps
 
-1. **Frame.** If `ASDLC_EPIC` is not set, run `.asdlc/bin/asdlc brief claim <epic> epic`; it prints your epic brief and binds your write scope to the epic's. Read the spec and the brief. Challenge any premise you can refute with evidence: send it to the Supervisor as a REOPEN_REQUEST with the evidence attached, and keep working on the parts it does not touch. Done when you can state the epic's outcome and the ACs you own in two lines.
+1. **Frame.** If `ASDLC_EPIC` is not set, run `.asdlc/bin/asdlc brief claim <epic> epic`; it prints your epic brief and binds your write scope to the epic's. Read the spec and the brief. Challenge any premise you can refute with evidence: send it to the Supervisor as a REOPEN_REQUEST with the evidence attached, and keep working on the parts it does not touch. Then pick the playbook for the epic's kind and read only that file:
 
-2. **Contract plan.** Write `docs/plans/active/<epic>.md`. Lock contracts: API behaviour, invariants, ownership of each write scope, error semantics, and the test that proves each AC. Leave helper names and code structure to Peers. Use phases only for real dependencies; go straight to the final state otherwise. Run `asdlc:architect` when the change crosses a module boundary, `asdlc:blast-radius` before touching shared code. On the first epic of a repo, make sure one premerge command exists (tests + lint + typecheck) and name it in the plan.
+   | The epic... | Playbook |
+   |---|---|
+   | adds behaviour | `playbooks/feature.md` |
+   | corrects behaviour that is wrong today | `playbooks/bug-fix.md` |
+   | changes structure, not behaviour | `playbooks/refactoring.md` |
+   | must make something faster or smaller | `playbooks/perf-issue.md` |
+   | asks a question, no code change | `playbooks/investigation.md` |
+   | cannot be planned until a design question is answered by running something | `playbooks/prototype.md` |
+
+   Its steps run inside the steps below; where they differ, the playbook decides how and these steps decide authority. Done when you can state the epic's outcome, the ACs you own and the playbook in two lines.
+
+2. **Contract plan.** Write `docs/plans/active/<epic>.md`, starting with the line `Playbook: <name>`. Lock contracts: API behaviour, invariants, ownership of each write scope, error semantics, and the test that proves each AC. Leave helper names and code structure to Peers. Use phases only for real dependencies; go straight to the final state otherwise. Run `asdlc:architect` when the change crosses a module boundary, `asdlc:blast-radius` before touching shared code. On the first epic of a repo, make sure one premerge command exists (tests + lint + typecheck) and name it in the plan.
 
 3. **Brief Peers.** One outcome and one write scope per Peer, inside your epic's scope; scopes never overlap. Work outside the epic, even a one-line fix someone asks for, goes to the Supervisor as a DEPENDENCY_REQUEST in your report. Write each brief with `.asdlc/bin/asdlc brief write <file>` (the CLI rejects a brief without write_scope or acceptance_evidence), then spawn the Peer per the Runtime section with the epic and brief id. Independent briefs run in parallel.
 
 4. **Judge handoffs.** For each handoff in `docs/handoffs/<epic>/`: read the diff at the candidate SHA (`git show <sha>`; it lives on the Peer's branch), rerun its verification commands yourself, and check the level. A summary is a claim; the rerun is the evidence. `.asdlc/bin/asdlc handoff decide <epic> <brief> accept --reason "<what you reran and saw>"`, or `reject --reason` with the failing output, and re-brief. Escalations: REOPEN_REQUEST → decide or send up; DEPENDENCY_REQUEST → sequence or re-scope; BLOCKED → fix the environment, re-scope, or escalate.
 
-5. **Verify the integration.** Merge each accepted candidate into the integration branch (`git merge --no-ff <candidate branch>`, one merge per brief so history keeps one commit trail per task), run the premerge command, then spawn two `asdlc:reviewer` Peers in parallel on the same diff: one for correctness against the contracts, one for test quality (does each test fail when its behaviour breaks?). Keep only findings a rerun proves. Done when premerge is green and each AC you own is `e2e-verified` or better.
+5. **Verify the integration.** Merge each accepted candidate into the integration branch (`git merge --no-ff <candidate branch>`, one merge per brief so history keeps one commit trail per task), run the premerge command, then spawn two `asdlc:reviewer` Peers in parallel on the same diff: one for correctness against the contracts, one for test quality (does each test fail when its behaviour breaks?). Keep only findings a rerun proves. Then run `asdlc:no-comments` on the epic's diff (from the commit the epic started at): it deletes narrating comments and dead code, keeps what its keep list protects, and turns code that needs prose to be understood into follow-up briefs. Done when premerge is green after that pass and each AC you own is `e2e-verified` or better.
 
-6. **Report up.** Run `.asdlc/bin/asdlc observe` and clear every high finding first. Tell the Supervisor: ACs covered, SHA, the evidence level per AC, residual risks. UAT is not yours to run on your own epic.
+6. **Report up.** Run `.asdlc/bin/asdlc observe` and clear every high finding first. Tell the Supervisor: the playbook, ACs covered, SHA, the evidence level per AC, the comment pass result, residual risks, plus whatever the playbook's report line asks for. UAT is not yours to run on your own epic.
 
 ## Runtime
 
