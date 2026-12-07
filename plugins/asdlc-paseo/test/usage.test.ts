@@ -2,7 +2,7 @@
 // Paseo only reports the last turn's usage, so the plugin keeps the running total.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTurn, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
+import { addTurn, displayTokens, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
 
 test("each finished turn adds its input, cached and output tokens to the agent's total", () => {
   const first = addTurn(null, { inputTokens: 10, cachedInputTokens: 1000, outputTokens: 200 });
@@ -39,4 +39,18 @@ test("a running agent's clock keeps going; a stopped one freezes at its last act
   assert.equal(elapsed({ status: "running", createdAt: created, lastActivityAt: last, backgroundCount: 0 }, now), 60 * 60_000);
   assert.equal(elapsed({ status: "idle", createdAt: created, lastActivityAt: last, backgroundCount: 2 }, now), 60 * 60_000);
   assert.equal(elapsed({ status: "idle", createdAt: created, lastActivityAt: last, backgroundCount: 0 }, now), 20 * 60_000);
+});
+
+test("while a turn runs, the total climbs live by the context the turn is using, marked as an estimate", () => {
+  assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, 120_000, true), { tokens: 1_120_000, estimate: true });
+  assert.deepEqual(displayTokens(null, 80_000, true), { tokens: 80_000, estimate: true });
+});
+
+test("once the turn ends the exact total replaces the estimate, even if a live reading is still around", () => {
+  assert.deepEqual(displayTokens({ tokens: 1_400_000, turns: 5 }, 120_000, false), { tokens: 1_400_000, estimate: false });
+  assert.equal(displayTokens(null, null, false), null);
+});
+
+test("an estimate reads with a tilde so it is never mistaken for the exact count", () => {
+  assert.equal(formatTokens(1_120_000, true), "~1.1M tok");
 });

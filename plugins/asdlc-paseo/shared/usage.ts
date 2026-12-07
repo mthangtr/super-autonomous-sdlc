@@ -17,10 +17,19 @@ export function usageOf(metadata: Readonly<Record<string, unknown>> | null | und
   return u && typeof u === "object" && typeof u.tokens === "number" && typeof u.turns === "number" ? { tokens: u.tokens, turns: u.turns } : null;
 }
 
-export function formatTokens(n: number): string {
-  if (n < 1000) return `${n} tok`;
-  if (n < 1_000_000) return `${Math.round(n / 1000)}k tok`;
-  return `${(n / 1_000_000).toFixed(1)}M tok`;
+// Mid-turn Paseo reports only the context the turn is using, so a running agent shows
+// its finished turns plus that context: a lower bound, replaced by the exact total
+// when the turn ends.
+export function displayTokens(total: Usage | null, liveContext: number | null, running: boolean): { tokens: number; estimate: boolean } | null {
+  if (running && liveContext !== null) return { tokens: (total?.tokens ?? 0) + liveContext, estimate: true };
+  return total ? { tokens: total.tokens, estimate: false } : null;
+}
+
+export function formatTokens(n: number, estimate = false): string {
+  const mark = estimate ? "~" : "";
+  if (n < 1000) return `${mark}${n} tok`;
+  if (n < 1_000_000) return `${mark}${Math.round(n / 1000)}k tok`;
+  return `${mark}${(n / 1_000_000).toFixed(1)}M tok`;
 }
 
 export function formatDuration(ms: number): string {
