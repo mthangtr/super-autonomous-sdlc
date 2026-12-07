@@ -107,7 +107,9 @@ claude plugin install asdlc@super-autonomous-sdlc
 
 2. In Paseo, select **Settings > Sidebar > "asdlc: Supervisor → Lead → Peer"**.
 
-3. Add your project as a Paseo workspace (it must already have `.asdlc/`, see [Build something](#build-something)), then open a **new chat** in it and type your request. Any chat opened in an asdlc repo is its Supervisor, exactly like a native main session there, so no command is needed. For one-click setup, save a profile (model picker > **Create profile**), for example Claude, Opus, high thinking, and pick it for each new project.
+3. In that sidebar view, click **Add the asdlc Supervisor profile** (once). It adds an "asdlc Supervisor" profile (Claude, Opus) to every model picker.
+
+4. In your project's workspace, open a new chat, pick **asdlc Supervisor** in the model picker, and type your request. Only chats started from that profile become Supervisors; any other chat stays an ordinary agent. Profiles are global in Paseo, so the profile shows in every workspace: pick it in a repo that has `.asdlc/` (the Supervisor asks before running `asdlc init` otherwise).
 
 The plugin then:
 

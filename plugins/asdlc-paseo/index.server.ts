@@ -2,6 +2,8 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
 import { launchRole } from "./server/launch";
+import { withSupervisorProfile } from "./shared/profile";
+import { addSupervisorProfile } from "./shared/rpc";
 import { pendingGates, readState } from "./server/gates";
 import { observerAlert, runObserver } from "./server/observer";
 
@@ -9,10 +11,10 @@ export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
 
   // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`, or
-  // Supervisor for a plain chat opened in an asdlc repo), so hooks that only see
-  // agent metadata can find it.
+  // Supervisor for a chat started from the asdlc Supervisor profile), so hooks that
+  // only see agent metadata can find it. Any other chat stays an ordinary agent.
   server.addHook("agent.create.before", async ({ request }) => {
-    const role = asRole(launchRole(request.env, request.config.cwd));
+    const role = asRole(launchRole(request.env, request.config.systemPrompt));
     if (!role) return;
     return { ...request, metadata: { ...request.metadata, [ROLE_KEY]: role } };
   });
@@ -55,6 +57,14 @@ export default function contribute(server: PluginServerContext) {
       notified.add(gate.key);
       await server.notifications.send({ title: gate.title, body: gate.body });
     }
+  });
+
+  // The sidebar's button adds the "asdlc Supervisor" profile to the model picker, once.
+  server.handle(addSupervisorProfile, async (_input, { paseo }) => {
+    const { config } = await paseo.config.get();
+    const next = withSupervisorProfile(config.agentProfiles ?? []);
+    if (next) await paseo.config.patch({ agentProfiles: next });
+    return { added: next !== null };
   });
 
   return () => {};
