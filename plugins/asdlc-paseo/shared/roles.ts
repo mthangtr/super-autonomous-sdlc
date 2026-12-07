@@ -14,3 +14,9 @@ export const ROLE_SKILL: Record<Role, string> = {
   reviewer: "asdlc:protocol",
   "uat-verifier": "asdlc:uat",
 };
+
+// An agent's asdlc role: the metadata the create hook stores, else the label
+// `paseo run --label asdlc.role=...` sets (Paseo does not pass --env to that hook).
+export function roleOf(agent: { metadata?: Readonly<Record<string, unknown>> | null; labels?: Readonly<Record<string, string>> | null }): Role | null {
+  return asRole(agent.metadata?.[ROLE_KEY]) ?? asRole(agent.labels?.[ROLE_KEY]);
+}

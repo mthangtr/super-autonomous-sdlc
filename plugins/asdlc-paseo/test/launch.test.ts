@@ -39,3 +39,10 @@ test("asdlc agents default to Auto mode; a mode the human picked is kept", async
   assert.equal(launchMode("supervisor", "plan"), "plan");
   assert.equal(launchMode(null, undefined), undefined, "ordinary chats are left alone");
 });
+
+test("an agent's role comes from metadata, else from the asdlc.role label paseo run sets", async () => {
+  const { roleOf } = await import("../shared/roles.ts");
+  assert.equal(roleOf({ metadata: {}, labels: { "asdlc.role": "peer" } }), "peer");
+  assert.equal(roleOf({ metadata: { "asdlc.role": "lead" }, labels: {} }), "lead");
+  assert.equal(roleOf({ metadata: {}, labels: {} }), null);
+});

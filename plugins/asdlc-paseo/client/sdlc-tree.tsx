@@ -11,7 +11,7 @@ import {
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ROLE_KEY, asRole } from "../shared/roles";
+import { roleOf } from "../shared/roles";
 import { featurePhases } from "../shared/rpc";
 import { ROLE_ICON, type Tone, agentState, phaseBadge } from "../shared/view-model";
 
@@ -35,7 +35,7 @@ function Badge({ tone, label, colors }: { tone: Tone; label: string; colors: Col
 function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef; depth: number }) {
   const agent = useAgent(reference, (a) => ({
     title: a.title,
-    role: asRole(a.metadata?.[ROLE_KEY]),
+    role: roleOf(a),
     model: a.model,
     background: a.backgroundWork.count,
     state: agentState(a),
@@ -114,7 +114,7 @@ function SupervisorCard({ reference, ...props }: Props & { reference: AgentRef }
 
 export function SdlcTree(props: Props) {
   const supervisors = useAgents({
-    where: (a) => asRole(a.metadata?.[ROLE_KEY]) === "supervisor",
+    where: (a) => roleOf(a) === "supervisor",
     orderBy: ["lastActivityAt", "desc"],
   });
   const c = props.theme.colors;
