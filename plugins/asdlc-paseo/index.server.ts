@@ -1,16 +1,18 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
+import { launchRole } from "./server/launch";
 import { pendingGates, readState } from "./server/gates";
 import { observerAlert, runObserver } from "./server/observer";
 
 export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
 
-  // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`),
-  // so hooks that only see agent metadata can find it.
+  // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`, or
+  // Supervisor for a plain chat opened in an asdlc repo), so hooks that only see
+  // agent metadata can find it.
   server.addHook("agent.create.before", async ({ request }) => {
-    const role = asRole(request.env?.ASDLC_ROLE);
+    const role = asRole(launchRole(request.env, request.config.cwd));
     if (!role) return;
     return { ...request, metadata: { ...request.metadata, [ROLE_KEY]: role } };
   });

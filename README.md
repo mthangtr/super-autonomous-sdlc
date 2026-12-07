@@ -107,14 +107,7 @@ claude plugin install asdlc@super-autonomous-sdlc
 
 2. In Paseo, select **Settings > Sidebar > "asdlc: Supervisor → Lead → Peer"**.
 
-3. Start a Supervisor in your project and open it in the app:
-
-   ```bash
-   paseo run --no-wait --provider claude --title "Supervisor: my-app" \
-     --label asdlc.role=supervisor --env ASDLC_ROLE=supervisor \
-     "I want a small web app to track my daily habits"
-   paseo agent open <agent-id>
-   ```
+3. Add your project as a Paseo workspace (it must already have `.asdlc/`, see [Build something](#build-something)), then open a **new chat** in it and type your request. Any chat opened in an asdlc repo is its Supervisor, exactly like a native main session there, so no command is needed. For one-click setup, save a profile (model picker > **Create profile**), for example Claude, Opus, high thinking, and pick it for each new project.
 
 The plugin then:
 
