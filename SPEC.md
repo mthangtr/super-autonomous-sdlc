@@ -214,7 +214,7 @@ Spike S1 đã kiểm phần này chạy được.
 - Agent spawn từ bên trong một agent khác thì Paseo tự gắn `parentAgentId`. Archive Supervisor thì toàn bộ cây bị archive theo.
 - Mỗi Peer làm trong một worktree riêng (`--new-workspace worktree`). Lead lo việc tích hợp.
 - Native subagent của Claude Code chỉ dùng cho helper ngắn bên trong một agent, như tra cứu hay grep. Paseo vẫn hiển thị chúng qua panel `paseo/subagent`.
-- Model mặc định theo vai, chỉnh được: Supervisor opus, Lead opus hoặc sonnet, Peer sonnet (haiku cho việc cơ học), UAT Verifier sonnet.
+- Model và effort không cố định theo vai: ai spawn agent thì chọn cho việc đó theo bảng trong `asdlc:protocol` (Supervisor chọn cho Lead, Lead chọn cho Peer và reviewer). Khi không chắc: Lead dùng Opus mức high, Peer và reviewer dùng Sonnet mức medium.
 
 ### 9.2 Đóng góp của plugin `asdlc-paseo`
 
@@ -306,3 +306,10 @@ Những điều sau là quyết định mới hoặc bổ sung so với các m�
 - **Observer.** `asdlc observe` kiểm các lỗi giao thức mà code tự xác định được. Thêm `--judge` thì một LLM trả lời thêm các câu hỏi về ngữ nghĩa và chỉ cảnh báo khi chắc chắn. Supervisor chạy nó sau mỗi báo cáo của Lead. Ở runtime Paseo, plugin tự chạy và gửi kết quả cho Supervisor.
 - **Vòng học.** `asdlc learn` gom các tín hiệu thất bại và ghi bài học vào AGENTS.md, tối đa 12 bài mỗi mục. Supervisor chạy nó khi bàn giao, hoặc khi có từ 3 tín hiệu mới trở lên.
 - **Agent không còn giới hạn `tools:`.** Mọi agent dùng được mọi tool, còn ranh giới quyền do hook đảm nhận.
+
+## 17. Cập nhật vòng ba (v0.2.1)
+
+- **Video demo UAT là bản quay thật.** Với web, verifier quay cả phiên ở 1920x1080 bằng agent-browser, có con trỏ kiểu macOS. Trước mỗi thao tác, chuột thật di chuyển tới phần tử. Khi `video stop`, mỗi bước giữ nguyên đoạn quay thật, còn mọi khoảng chờ giữa các bước (lúc agent suy nghĩ) bị rút về đúng 1,5 giây, nên nhịp video không phụ thuộc thời gian agent nghĩ. Mỗi bước có khung đỏ và nhãn "n · việc cần làm"; nhãn đặt ở phía trống nhất quanh khung, dựa trên chính khung hình, để không che chữ. Không còn `demo.srt`. Mobile và desktop vẫn dùng một ảnh có khung đỏ cho mỗi bước.
+- **Model và effort chọn theo việc** (xem §9.1). Paseo truyền qua `--model` và `--thinking`, native qua `model` và `effort`.
+- **Sidebar Paseo.** Trạng thái nằm cạnh tên project, ví dụ "todo-app  demo ready". Mỗi agent hiện model, effort, thời gian chạy và tổng token; tổng token tăng theo thời gian thực dưới dạng ước lượng `~` khi lượt đang chạy. Bỏ mục "Needs you", dòng feature và chữ "view".
+- **Plugin Paseo chắc hơn.** Một hàm duy nhất quyết định role của agent. Usage được ghi tuần tự theo từng agent và gắn đúng lượt. Các hook của server có test chạy trên Paseo giả, bám theo luật runtime: `open.before` không được đổi metadata.
