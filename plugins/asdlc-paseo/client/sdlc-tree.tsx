@@ -5,10 +5,7 @@ import {
   type PluginSidebarViewProps,
   useAgent,
   useAgents,
-  useRpc,
 } from "@getpaseo/plugin/client";
-import { useState } from "react";
-import { addSupervisorProfile } from "../shared/rpc";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { ROLE_KEY, asRole } from "../shared/roles";
 
@@ -54,14 +51,6 @@ export function SdlcTree(props: Props) {
     orderBy: ["lastActivityAt", "desc"],
   });
   const { theme } = props;
-  const addProfile = useRpc(addSupervisorProfile);
-  const [status, setStatus] = useState<string | null>(null);
-  const onAdd = () => {
-    setStatus("Adding…");
-    addProfile({})
-      .then((r) => setStatus(r.added ? "Added. Pick \"asdlc Supervisor\" in a new chat's model picker." : "Already added. Pick \"asdlc Supervisor\" in a new chat's model picker."))
-      .catch((e: unknown) => setStatus(`Could not add it: ${e instanceof Error ? e.message : String(e)}`));
-  };
   return (
     <ScrollView style={{ backgroundColor: theme.colors.surface0 }}>
       {supervisors.length === 0 ? (
@@ -71,10 +60,6 @@ export function SdlcTree(props: Props) {
       ) : (
         supervisors.map((s) => <AgentRow key={s.key} reference={s} depth={0} {...props} />)
       )}
-      <Pressable accessibilityRole="button" onPress={onAdd} style={{ margin: 12, padding: 8, borderRadius: 6, borderWidth: 1, borderColor: theme.colors.foregroundMuted }}>
-        <Text style={{ color: theme.colors.foreground }}>Add the asdlc Supervisor profile</Text>
-      </Pressable>
-      {status ? <Text style={{ color: theme.colors.foregroundMuted, paddingHorizontal: 12 }}>{status}</Text> : null}
     </ScrollView>
   );
 }

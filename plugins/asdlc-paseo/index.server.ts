@@ -1,4 +1,5 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PaseoApi } from "@getpaseo/client";
 import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
 import { launchRole } from "./server/launch";
@@ -9,11 +10,25 @@ import { observerAlert, runObserver } from "./server/observer";
 
 export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
+  let profileChecked = false;
+
+  // The "asdlc Supervisor" profile is in every model picker as soon as the plugin
+  // is installed: the app asks for it on load, and the first agent created anywhere
+  // checks again in case the app's request never ran.
+  async function ensureProfile(paseo: PaseoApi) {
+    const { config } = await paseo.config.get();
+    const next = withSupervisorProfile(config.agentProfiles ?? []);
+    if (next) await paseo.config.patch({ agentProfiles: next });
+    profileChecked = true;
+    if (next) console.log("[asdlc] added the asdlc Supervisor profile");
+    return next !== null;
+  }
 
   // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`, or
   // Supervisor for a chat started from the asdlc Supervisor profile), so hooks that
   // only see agent metadata can find it. Any other chat stays an ordinary agent.
-  server.addHook("agent.create.before", async ({ request }) => {
+  server.addHook("agent.create.before", async ({ request }, { paseo }) => {
+    if (!profileChecked) await ensureProfile(paseo).catch((e) => console.log(`[asdlc] could not add the profile: ${e}`));
     const role = asRole(launchRole(request.env, request.config.systemPrompt));
     if (!role) return;
     return { ...request, metadata: { ...request.metadata, [ROLE_KEY]: role } };
@@ -59,13 +74,7 @@ export default function contribute(server: PluginServerContext) {
     }
   });
 
-  // The sidebar's button adds the "asdlc Supervisor" profile to the model picker, once.
-  server.handle(addSupervisorProfile, async (_input, { paseo }) => {
-    const { config } = await paseo.config.get();
-    const next = withSupervisorProfile(config.agentProfiles ?? []);
-    if (next) await paseo.config.patch({ agentProfiles: next });
-    return { added: next !== null };
-  });
+  server.handle(addSupervisorProfile, async (_input, { paseo }) => ({ added: await ensureProfile(paseo) }));
 
   return () => {};
 }
