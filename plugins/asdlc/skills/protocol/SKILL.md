@@ -27,6 +27,18 @@ The repo is the record. Briefs, handoffs and evidence are JSON written only thro
 
 Separate the goal, the constraints that are truly mandatory, and the design you currently prefer; label the last one challengeable.
 
+## Model and effort
+
+Whoever spawns an agent picks its model and effort for that work and passes both in the spawn; nothing is fixed per role.
+
+| The work | Model | Effort |
+|---|---|---|
+| crosses modules, unclear design, security or data integrity, or a Lead coordinating several Peers | Opus | high; xhigh when a wrong call is costly to undo |
+| a typical change inside one module | Sonnet | medium |
+| mechanical: config, renames, docs, fixtures | Sonnet, or Haiku when trivial | low |
+
+When unsure: a Lead on Opus at high, a Peer or reviewer on Sonnet at medium. Raise the effort on a retry that failed on reasoning, never on one that failed on the environment. Effort is one of low, medium, high, xhigh, max. Paseo: `--model <id> --thinking <effort>` (`paseo provider models claude` lists the ids). Native Agent tool: `model: opus|sonnet|haiku`, `effort: <effort>`.
+
 ## Handoff (up: Peer → Lead)
 
 ```json

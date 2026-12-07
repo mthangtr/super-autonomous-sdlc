@@ -2,7 +2,7 @@
 // Paseo only reports the last turn's usage, so the plugin keeps the running total.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTurn, displayTokens, stopLive, modelName, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
+import { addTurn, displayTokens, stopLive, modelLine, modelName, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
 
 test("each finished turn adds its input, cached and output tokens to the agent's total", () => {
   const first = addTurn(null, { inputTokens: 10, cachedInputTokens: 1000, outputTokens: 200 });
@@ -84,4 +84,11 @@ test("model ids read the way Paseo names models", () => {
   assert.equal(modelName("claude-opus-5-5"), "Opus 5.5");
   assert.equal(modelName("claude-sonnet-5-5"), "Sonnet 5.5");
   assert.equal(modelName(null), null);
+});
+
+test("an agent's model line names the model and the effort it was started with", () => {
+  assert.equal(modelLine("claude-opus-5-5", "high"), "Opus 5.5 · high");
+  assert.equal(modelLine("claude-sonnet-5-5", null), "Sonnet 5.5");
+  assert.equal(modelLine(null, "low"), "low");
+  assert.equal(modelLine(null, null), null);
 });

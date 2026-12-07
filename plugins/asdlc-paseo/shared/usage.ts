@@ -63,6 +63,11 @@ export function elapsed(a: { status: string; createdAt: string; lastActivityAt: 
   return Math.max(0, (isWorking(a) ? now : Date.parse(a.lastActivityAt)) - Date.parse(a.createdAt));
 }
 
+// The model and the effort (thinking option) an agent runs with: "Opus 5.5 · high".
+export function modelLine(model: string | null, effort: string | null): string | null {
+  return [modelName(model), effort].filter(Boolean).join(" · ") || null;
+}
+
 // "claude-opus-5-5" → "Opus 5.5", the way Paseo names models.
 export function modelName(model: string | null): string | null {
   if (!model) return null;

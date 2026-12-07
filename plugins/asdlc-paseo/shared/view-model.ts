@@ -43,9 +43,15 @@ export function phaseBadge(phase: string): { tone: Tone; label: string } {
   return PHASES[phase] ?? { tone: "muted", label: phase };
 }
 
-// The human's action at a gate (G1, G2), or null when the phase needs nothing from them.
-export function gateAction(phase: string): string | null {
-  return phase === "spec" ? "Approve spec" : phase === "uat-passed" ? "Review demo" : null;
+// The status shown beside a project's name. With several features, the one that
+// matters most to the human leads (a gate, then work in progress) and the rest count.
+const URGENCY: Tone[] = ["danger", "warning", "running", "success", "muted"];
+
+export function projectStatus(features: { name: string; phase: string }[]): { tone: Tone; label: string } | null {
+  if (!features.length) return null;
+  const badges = features.map((f) => phaseBadge(f.phase));
+  const lead = badges.reduce((a, b) => (URGENCY.indexOf(b.tone) < URGENCY.indexOf(a.tone) ? b : a));
+  return { tone: lead.tone, label: badges.length > 1 ? `${lead.label} +${badges.length - 1}` : lead.label };
 }
 
 export const ROLE_ICON: Record<string, string> = {

@@ -1,7 +1,6 @@
-// Sidebar view. "Needs you" on top gathers every action waiting on the human (the
-// G1/G2 gates and agents blocked on an approval or an error). Below it, one group per
-// Supervisor: its features with their phase, then the Supervisor → Lead → Peer tree.
-// The human talks only to the Supervisor (SPEC.md §4), so other rows read as "view".
+// Sidebar view: one group per Supervisor, headed by its project's name and status,
+// then the Supervisor → Lead → Peer tree with each agent's state, model and effort,
+// run time and tokens. The human talks only to the Supervisor (SPEC.md §4).
 import {
   type AgentRef,
   type PluginSidebarViewProps,
@@ -11,18 +10,17 @@ import {
   useRpc,
 } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { roleOf } from "../shared/roles";
 import { featurePhases } from "../shared/rpc";
-import { ROLE_ICON, type Tone, agentState, gateAction, phaseBadge } from "../shared/view-model";
-import { type LiveContext, displayTokens, stopLive, elapsed, formatDuration, formatTokens, modelName, usageOf } from "../shared/usage";
+import { ROLE_ICON, type Tone, agentState, projectStatus } from "../shared/view-model";
+import { type LiveContext, displayTokens, stopLive, elapsed, formatDuration, formatTokens, modelLine, usageOf } from "../shared/usage";
 
 type Props = PluginSidebarViewProps;
 type Colors = Props["theme"]["colors"];
 type Feature = { name: string; phase: string };
 type Phases = { status: "loading" | "ok" | "error"; features: Feature[] };
-type Gate = { key: string; supervisor: AgentRef; feature: string; action: string };
 
 const INDENT = 12;
 
@@ -133,7 +131,7 @@ function Row({ onPress, label, hint, selected, depth, colors, children }: {
 
 function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef; depth: number }) {
   const agent = useAgent(reference, (a) => ({
-    title: a.title, role: roleOf(a), model: a.model, state: stateOf(a), usage: usageOf(a.metadata),
+    title: a.title, role: roleOf(a), model: modelLine(a.model, a.thinkingOptionId), state: stateOf(a), usage: usageOf(a.metadata),
     clock: { status: a.status, createdAt: a.createdAt, lastActivityAt: a.lastActivityAt, backgroundCount: a.backgroundWork.count },
   }));
   const now = useNow();
@@ -146,7 +144,7 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
   const role = agent.role ?? "agent";
   const title = (agent.title ?? role).replace(/^(lead|peer|reviewer|uat-verifier):\s*/i, "");
   const tokens = displayTokens(agent.usage, live, agent.clock.status === "running", now);
-  const meta = [role, modelName(agent.model), primary ? null : "view"].filter(Boolean).join(" · ");
+  const meta = [role, agent.model].filter(Boolean).join(" · ");
   return (
     <View>
       <Row
@@ -184,86 +182,34 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
   );
 }
 
-function SupervisorGroup({ reference, onPhases, ...props }: Props & { reference: AgentRef; onPhases(key: string, features: Feature[]): void }) {
+function SupervisorGroup({ reference, ...props }: Props & { reference: AgentRef }) {
   const cwd = useAgent(reference, (a) => a.cwd);
   const phases = usePhases(cwd ?? null);
-  useEffect(() => { onPhases(reference.key, phases.features); }, [reference.key, phases.features, onPhases]);
   const c = props.theme.colors;
-  const project = cwd?.split("/").filter(Boolean).pop();
-  const open = () => props.navigation.openAgent(reference);
+  const project = cwd?.split("/").filter(Boolean).pop() ?? "project";
+  const status = projectStatus(phases.features);
   return (
     <View style={{ marginTop: 10 }}>
-      {project ? <Text style={{ color: c.foreground, fontSize: 13, fontWeight: "600", paddingHorizontal: 16, paddingBottom: 2 }} numberOfLines={1}>{project}</Text> : null}
-      {phases.status === "loading" && !phases.features.length ? (
-        <Text style={{ color: c.foregroundMuted, fontSize: 11, paddingHorizontal: 16 }}>Reading features…</Text>
-      ) : null}
-      {phases.status === "error" ? (
-        <Pressable accessibilityRole="button" onPress={phases.retry} style={{ paddingHorizontal: 16, paddingVertical: 2 }}>
-          <Text style={{ color: c.statusDanger, fontSize: 11 }}>Couldn't read features · retry</Text>
-        </Pressable>
-      ) : null}
-      {phases.features.map((f) => {
-        const badge = phaseBadge(f.phase);
-        return (
-          <Row key={f.name} onPress={open} label={`Feature ${f.name}, ${badge.label}`} hint="Opens the Supervisor" depth={0} colors={c}>
-            <StatusDot tone={badge.tone} colors={c} />
-            <Text style={{ color: c.foreground, fontSize: 13, flex: 1 }} numberOfLines={1}>{f.name}</Text>
-            <Text style={{ color: badge.tone === "muted" ? c.foregroundMuted : toneColor(c, badge.tone), fontSize: 11 }} numberOfLines={1}>{badge.label}</Text>
-          </Row>
-        );
-      })}
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingHorizontal: 16, paddingBottom: 2 }}>
+        <Text style={{ color: c.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>{project}</Text>
+        {phases.status === "error" ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Couldn't read the project status; retry" onPress={phases.retry}>
+            <Text style={{ color: c.statusDanger, fontSize: 11 }}>status unavailable · retry</Text>
+          </Pressable>
+        ) : status ? (
+          <Text style={{ color: status.tone === "muted" ? c.foregroundMuted : toneColor(c, status.tone), fontSize: 11 }} numberOfLines={1}>{status.label}</Text>
+        ) : null}
+      </View>
       <AgentRow reference={reference} depth={0} {...props} />
-    </View>
-  );
-}
-
-function BlockedRow({ reference, ...props }: Props & { reference: AgentRef }) {
-  const agent = useAgent(reference, (a) => ({ title: a.title, state: stateOf(a) }));
-  if (!agent) return null;
-  const c = props.theme.colors;
-  const what = agent.state.tone === "danger" ? "Error" : "Approve";
-  return (
-    <Row onPress={() => props.navigation.openAgent(reference)} label={`${what}: ${agent.title ?? "agent"}`} hint="Opens the agent that is waiting" depth={0} colors={c}>
-      <StatusDot tone={agent.state.tone} colors={c} />
-      <Text style={{ color: c.foreground, fontSize: 13, flex: 1 }} numberOfLines={1}>{what}: {agent.title ?? "agent"}</Text>
-    </Row>
-  );
-}
-
-function NeedsYou({ gates, ...props }: Props & { gates: Gate[] }) {
-  const blocked = useAgents({ where: (a) => roleOf(a) !== null && stateOf(a).actionable, orderBy: ["lastActivityAt", "desc"] });
-  const c = props.theme.colors;
-  if (!gates.length && !blocked.length) return null;
-  return (
-    <View style={{ marginBottom: 4 }}>
-      <Text style={{ color: c.statusWarning, fontSize: 11, fontWeight: "600", paddingHorizontal: 16, paddingBottom: 2 }}>Needs you · {gates.length + blocked.length}</Text>
-      {gates.map((g) => (
-        <Row key={g.key} onPress={() => props.navigation.openAgent(g.supervisor)} label={`${g.action}: ${g.feature}`} hint="Opens the Supervisor chat" depth={0} colors={c}>
-          <StatusDot tone="warning" colors={c} />
-          <Text style={{ color: c.foreground, fontSize: 13, flex: 1 }} numberOfLines={1}>{g.action}: {g.feature}</Text>
-        </Row>
-      ))}
-      {blocked.map((ref) => <BlockedRow key={ref.key} reference={ref} {...props} />)}
     </View>
   );
 }
 
 export function SdlcTree(props: Props) {
   const supervisors = useAgents({ where: (a) => roleOf(a) === "supervisor", orderBy: ["createdAt", "desc"] });
-  const [phasesBySupervisor, setPhasesBySupervisor] = useState<Record<string, Feature[]>>({});
-  const onPhases = useCallback((key: string, features: Feature[]) => {
-    setPhasesBySupervisor((prev) => (prev[key] === features ? prev : { ...prev, [key]: features }));
-  }, []);
-  const gates: Gate[] = supervisors.flatMap((s) =>
-    (phasesBySupervisor[s.key] ?? []).flatMap((f) => {
-      const action = gateAction(f.phase);
-      return action ? [{ key: `${s.key}:${f.name}`, supervisor: s, feature: f.name, action }] : [];
-    }),
-  );
   const c = props.theme.colors;
   return (
     <ScrollView style={{ backgroundColor: c.surface0 }} contentContainerStyle={{ paddingTop: 8, paddingBottom: 12 }}>
-      <NeedsYou gates={gates} {...props} />
       {supervisors.length === 0 ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 4 }}>
           <Text style={{ color: c.foreground, fontSize: 13, fontWeight: "600" }}>No Supervisor yet</Text>
@@ -272,7 +218,7 @@ export function SdlcTree(props: Props) {
           </Text>
         </View>
       ) : (
-        supervisors.map((s) => <SupervisorGroup key={s.key} reference={s} onPhases={onPhases} {...props} />)
+        supervisors.map((s) => <SupervisorGroup key={s.key} reference={s} {...props} />)
       )}
     </ScrollView>
   );

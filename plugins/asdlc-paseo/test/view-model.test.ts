@@ -2,7 +2,7 @@
 // what is running, what waits on them, and what broke.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentState, gateAction, isWorking, phaseBadge, ROLE_ICON } from "../shared/view-model.ts";
+import { agentState, isWorking, phaseBadge, projectStatus, ROLE_ICON } from "../shared/view-model.ts";
 
 const a = (over: Partial<Parameters<typeof agentState>[0]>) => ({ status: "idle" as const, requiresAttention: false, attentionReason: null, backgroundCount: 0, ...over });
 
@@ -27,10 +27,11 @@ test("running and done never share a tone", () => {
   assert.equal(phaseBadge("delivered").tone, "success");
 });
 
-test("only the two human gates become actions, phrased as what to do", () => {
-  assert.equal(gateAction("spec"), "Approve spec");
-  assert.equal(gateAction("uat-passed"), "Review demo");
-  assert.equal(gateAction("build"), null);
+test("a project's status reads beside its name: the feature's phase, or with several the one that needs the human", () => {
+  assert.equal(projectStatus([]), null);
+  assert.deepEqual(projectStatus([{ name: "todo", phase: "uat-passed" }]), { tone: "warning", label: "demo ready" });
+  assert.deepEqual(projectStatus([{ name: "a", phase: "build" }, { name: "b", phase: "spec" }, { name: "c", phase: "delivered" }]), { tone: "warning", label: "spec ready +2" });
+  assert.deepEqual(projectStatus([{ name: "a", phase: "delivered" }, { name: "b", phase: "build" }]), { tone: "running", label: "building +1" });
 });
 
 test("every role has a Lucide icon in PascalCase, the form Paseo looks up", () => {

@@ -19,7 +19,7 @@ Track the feature's phase with `.asdlc/bin/asdlc phase set <feature> <phase>`; `
 
 3. **G1.** Show the human the spec: the acceptance criteria verbatim, out-of-scope, and any decision you made for them. On approval commit the spec (`git commit -m "<feature>: spec" -- docs/product/<feature>/spec.md`) and run `.asdlc/bin/asdlc phase set <feature> spec-approved`; on changes, edit and show again. Nothing is built before approval.
 
-4. **Delegate.** Split the spec into epics, one Lead each, then `.asdlc/bin/asdlc phase set <feature> build`. Write each Lead's brief as an outcome, never a pre-chosen implementation: goal and why, verified constraints, open assumptions, decisions already made, and which of them the Lead may still challenge. Store it with `.asdlc/bin/asdlc brief write <file>` using `"id": "epic"` and the epic's `write_scope`: the Lead's authority ends there. Spawn per the Runtime section. Done when every AC is owned by exactly one Lead. Work the human asks for outside every epic becomes a new epic, or waits for the human's decision.
+4. **Delegate.** Split the spec into epics, one Lead each, then `.asdlc/bin/asdlc phase set <feature> build`. Write each Lead's brief as an outcome, never a pre-chosen implementation: goal and why, verified constraints, open assumptions, decisions already made, and which of them the Lead may still challenge. Store it with `.asdlc/bin/asdlc brief write <file>` using `"id": "epic"` and the epic's `write_scope`: the Lead's authority ends there. Pick the Lead's model and effort for the epic (`asdlc:protocol`, Model and effort) and spawn per the Runtime section. Done when every AC is owned by exactly one Lead. Work the human asks for outside every epic becomes a new epic, or waits for the human's decision.
 
 5. **Watch.** While Leads work, run `.asdlc/bin/asdlc observe --judge` after each Lead report and read handoffs and escalations (`.asdlc/bin/asdlc status`, `.asdlc/escalations/`). A high finding (shared write scope, out-of-scope handoff, unanswered escalation, accepted work not merged) goes back to its Lead first. Answer what is inside your authority; bring goal, cost or scope changes to the human. A Lead's REOPEN_REQUEST or BLOCKED is yours to resolve before anything else. Watch for drift: a Lead solving a different problem than the spec states.
 
@@ -33,8 +33,8 @@ Track the feature's phase with `.asdlc/bin/asdlc phase set <feature> <phase>`; `
 
 The SessionStart context names the runtime.
 
-- **native**: spawn a Lead with the Agent tool, `subagent_type: "asdlc:lead"`, prompt: `Epic <epic>. Start with: .asdlc/bin/asdlc brief claim <epic> epic.`
-- **paseo**: `paseo run --no-wait --provider claude --model claude-opus-5-5 --title "lead: <epic>" --label asdlc.role=lead --env ASDLC_ROLE=lead --env ASDLC_EPIC=<epic> --env ASDLC_WRITE_SCOPE=<the epic brief's write_scope, comma-separated> --env ASDLC_RUNTIME=paseo "<brief>"`. The UAT verifier is spawned with the Agent tool in both runtimes; a subagent always runs as the role it was spawned as. Paseo records you as its parent. `paseo wait <id>` / `paseo logs <id>` follow it.
+- **native**: spawn a Lead with the Agent tool, `subagent_type: "asdlc:lead"`, `model` and `effort` as chosen, prompt: `Epic <epic>. Start with: .asdlc/bin/asdlc brief claim <epic> epic.`
+- **paseo**: `paseo run --no-wait --provider claude --model <model id> --thinking <effort> --title "lead: <epic>" --label asdlc.role=lead --env ASDLC_ROLE=lead --env ASDLC_EPIC=<epic> --env ASDLC_WRITE_SCOPE=<the epic brief's write_scope, comma-separated> --env ASDLC_RUNTIME=paseo "<brief>"`. The UAT verifier is spawned with the Agent tool in both runtimes; a subagent always runs as the role it was spawned as. Paseo records you as its parent. `paseo wait <id>` / `paseo logs <id>` follow it.
 
 If `.asdlc/bin/asdlc andon status` is not `clear`, spawn nothing and tell the human why.
 

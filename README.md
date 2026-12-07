@@ -18,7 +18,7 @@ You state what you want and judge the result. Agents do everything in between.
 
 </div>
 
-**asdlc** is a Claude Code plugin that runs a whole software development lifecycle with a **Supervisor → Lead → Peer** agent hierarchy. The Supervisor interviews you until the requirement is clear and writes a spec with testable acceptance criteria. Leads plan and integrate, Peers build test-first in parallel git worktrees, and an independent UAT verifier drives the real product and records evidence, including a demo video with a red box on every action it took. A feature is done only when every acceptance criterion is verified at the delivered commit **and** you accept the demo.
+**asdlc** is a Claude Code plugin that runs a whole software development lifecycle with a **Supervisor → Lead → Peer** agent hierarchy. The Supervisor interviews you until the requirement is clear and writes a spec with testable acceptance criteria. Leads plan and integrate, Peers build test-first in parallel git worktrees (whoever spawns an agent picks its model and effort for the work, nothing is fixed per role), and an independent UAT verifier drives the real product and records evidence, including a demo video with a red box on every action it took. A feature is done only when every acceptance criterion is verified at the delivered commit **and** you accept the demo.
 
 A companion Paseo plugin, **asdlc-paseo**, runs each role as a visible Paseo agent so you can watch the whole tree work, and talk only to the Supervisor.
 
@@ -117,10 +117,10 @@ The plugin then:
 - answers routine permission requests (file tools, tests, builds, commits, the asdlc CLI, `paseo run`) and refuses outward or destructive ones (`git push`, publishing, `sudo`, `reset --hard`), which the Supervisor brings to you;
 - notifies you when a feature reaches G1 or G2;
 - sends the observer's findings to the Supervisor after each Lead turn;
-- shows the tree in the sidebar: "Needs you" on top (gates and agents waiting on an approval or an error), then each feature's phase and every agent's status, run time and token total. While a turn runs the total climbs live as an estimate (`~`); Paseo gives the exact count when the turn ends. Claude subagents inside an agent (the reviewers, the UAT verifier) have no row: Paseo does not expose them to plugins.
+- shows the tree in the sidebar: each project's name with its status beside it ("todo-app  demo ready"), then every agent's status, model and effort, run time and token total. While a turn runs the total climbs live as an estimate (`~`); Paseo gives the exact count when the turn ends. Claude subagents inside an agent (the reviewers, the UAT verifier) have no row: Paseo does not expose them to plugins.
 
 > [!IMPORTANT]
-> Paseo cannot lock a running agent's chat box. Talk only to the Supervisor (the bold crown row; every other row is marked "view"); Leads and Peers forward anything you send them back to it.
+> Paseo cannot lock a running agent's chat box. Talk only to the Supervisor (the bold crown row); Leads and Peers forward anything you send them back to it.
 
 ## What code enforces
 

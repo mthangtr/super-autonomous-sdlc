@@ -10,7 +10,7 @@ A Supervisor is a chat started from the "asdlc Supervisor" profile, which the pl
 - answers routine permission requests from asdlc agents (file tools, tests, builds, git commits, the asdlc CLI, `paseo run`), refuses outward or destructive ones (git push, publish, sudo, piping downloads into a shell, hard resets) and leaves every other request to you;
 - notifies you when a feature reaches gate G1 (spec ready) or G2 (UAT demo ready);
 - keeps each asdlc agent's token total in its metadata, adding every turn's usage when the turn ends;
-- adds the sidebar view "asdlc: Supervisor → Lead → Peer": "Needs you" on top, then per Supervisor its features' phases and the agent tree with status, run time and tokens (a live estimate while a turn runs). Only the Supervisor row is meant for chatting; the other agents are for watching.
+- adds the sidebar view "asdlc: Supervisor → Lead → Peer": per Supervisor its project's name with the status beside it, then the agent tree with status, model and effort, run time and tokens (a live estimate while a turn runs). Only the Supervisor row is meant for chatting; the other agents are for watching.
 
 ## Setup
 
