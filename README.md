@@ -189,4 +189,4 @@ cd plugins/asdlc-paseo && npm test && npm run typecheck
 The eval suite has 13 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer, the learning loop, the bug-fix playbook and the comment pass. Cases live in [`plugins/asdlc/evals`](plugins/asdlc/evals).
 
 > [!NOTE]
-> The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. Parallel worktrees and the web adapter (demo video included) were verified with real headless runs; the API, mobile and desktop adapters have not yet had a real run outside the sandbox.
+> The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. Every adapter was also verified with a real headless run: parallel worktrees, web, API, desktop (an Electron app driven over CDP, red-boxed demo of each click) and mobile (Safari on an iOS simulator, steps opened by deep link: tap automation needs a tool such as idb or Appium on the machine).
