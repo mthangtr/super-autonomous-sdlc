@@ -2,28 +2,35 @@
 // what is running, what waits on them, and what broke.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentState, phaseBadge, ROLE_ICON } from "../shared/view-model.ts";
+import { agentState, gateAction, phaseBadge, ROLE_ICON } from "../shared/view-model.ts";
 
-const a = (over: Partial<Parameters<typeof agentState>[0]>) => ({ status: "idle" as const, requiresAttention: false, attentionReason: null, ...over });
+const a = (over: Partial<Parameters<typeof agentState>[0]>) => ({ status: "idle" as const, requiresAttention: false, attentionReason: null, backgroundCount: 0, ...over });
 
 test("an agent waiting on a permission is flagged for the human before anything else", () => {
-  assert.deepEqual(agentState(a({ status: "running", requiresAttention: true, attentionReason: "permission" })), { tone: "warning", label: "needs approval" });
+  assert.deepEqual(agentState(a({ status: "running", requiresAttention: true, attentionReason: "permission" })), { tone: "warning", label: "needs approval", actionable: true });
 });
 
-test("running, error, finished and idle agents read differently", () => {
-  assert.equal(agentState(a({ status: "running" })).tone, "info");
+test("running and error read differently, and only states the human must act on are actionable", () => {
+  assert.equal(agentState(a({ status: "running" })).tone, "running");
+  assert.equal(agentState(a({ status: "running" })).actionable, false);
   assert.equal(agentState(a({ status: "error" })).tone, "danger");
-  assert.equal(agentState(a({ requiresAttention: true, attentionReason: "finished" })).label, "finished");
+  assert.equal(agentState(a({ status: "error" })).actionable, true);
   assert.equal(agentState(a({ status: "idle" })).tone, "muted");
 });
 
-test("the two human gates stand out; delivered reads as done", () => {
-  assert.equal(phaseBadge("spec").tone, "warning");
-  assert.match(phaseBadge("spec").label, /G1/);
-  assert.equal(phaseBadge("uat-passed").tone, "warning");
-  assert.match(phaseBadge("uat-passed").label, /G2/);
+test("an idle agent with background work is working, not stalled", () => {
+  assert.equal(agentState(a({ status: "idle", backgroundCount: 2 })).tone, "running");
+});
+
+test("running and done never share a tone", () => {
+  assert.notEqual(phaseBadge("build").tone, phaseBadge("delivered").tone);
   assert.equal(phaseBadge("delivered").tone, "success");
-  assert.equal(phaseBadge("build").tone, "info");
+});
+
+test("only the two human gates become actions, phrased as what to do", () => {
+  assert.equal(gateAction("spec"), "Approve spec");
+  assert.equal(gateAction("uat-passed"), "Review demo");
+  assert.equal(gateAction("build"), null);
 });
 
 test("every role has a Lucide icon in PascalCase, the form Paseo looks up", () => {
