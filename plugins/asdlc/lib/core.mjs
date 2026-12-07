@@ -288,8 +288,28 @@ function handoffPath(dir, epic, brief) {
   return join(dir, "docs/handoffs", epic, `${brief}.handoff.json`);
 }
 
+// Briefs of an epic that still lack a handoff, or whose handoff the Lead has not decided.
+export function openBriefs(dir, epic) {
+  dir = recordRoot(dir);
+  const base = join(dir, "docs/handoffs", epic);
+  if (!existsSync(base)) return [];
+  return readdirSync(base)
+    .filter((f) => f.endsWith(".brief.json") && f !== "epic.brief.json")
+    .map((f) => f.slice(0, -".brief.json".length))
+    .flatMap((id) => {
+      const p = handoffPath(dir, epic, id);
+      if (!existsSync(p)) return [{ id, state: "no handoff yet" }];
+      return JSON.parse(readFileSync(p, "utf8")).decision ? [] : [{ id, state: "handoff not decided" }];
+    });
+}
+
 function stopProblems(dir, role, env, input) {
   const problems = [];
+  if (role === "lead") {
+    const epic = briefContext(dir, input, env)?.epic ?? env.ASDLC_EPIC;
+    const open = epic ? openBriefs(dir, epic) : [];
+    if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
+  }
   const ctx = ["peer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;
   if (ctx?.brief) {
     const p = handoffPath(dir, ctx.epic, ctx.brief);

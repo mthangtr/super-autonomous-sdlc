@@ -42,6 +42,7 @@ const HELP = `asdlc <command>
   brief write <file>                     validate and store a brief (Lead/Supervisor)
   brief claim <epic> <brief-id>          bind yourself to a brief; prints it (Peer, first action)
   handoff submit <file>                  validate and store a handoff (Peer)
+  handoff wait <epic> [--timeout S]      block until every brief of the epic has a handoff (Lead)
   handoff decide <epic> <brief> accept|reject --reason <text>   (Lead)
   evidence record --feature F --ac AC-F-n --verdict V --claim C --observed O --driver D [--baseline B] [--treatment T] [--artifact path]...
   uat status <feature>                   per-AC verdicts at the current code SHA (exit 0 only when complete)
@@ -86,7 +87,7 @@ switch (cmd) {
     if (!core.isActive(dir)) core.writeState(dir, { version: 1, features: {} });
     const gi = join(dir, ".gitignore");
     const line = ".asdlc/runtime/";
-    if (!existsSync(gi) || !readFileSync(gi, "utf8").includes(line)) writeFileSync(gi, (existsSync(gi) ? readFileSync(gi, "utf8") : "") + `\n${line}\n.asdlc/tmp/\n.asdlc/bin/\n.asdlc/lib/\n.asdlc/templates/\n`);
+    if (!existsSync(gi) || !readFileSync(gi, "utf8").includes(line)) writeFileSync(gi, (existsSync(gi) ? readFileSync(gi, "utf8") : "") + `\n${line}\n.asdlc/tmp/\n.asdlc/bin/\n.asdlc/lib/\n.asdlc/templates/\n.asdlc/observer/\n`);
     installRuntime(dir);
     const block = readFileSync(join(ROOT, "templates/agents-block.md"), "utf8");
     const agents = join(dir, "AGENTS.md");
@@ -143,6 +144,18 @@ switch (cmd) {
   }
   case "handoff": {
     requireActive();
+    if (sub === "wait") {
+      const f = flags(rest);
+      const epic = f._[0];
+      if (!epic) fail("usage: handoff wait <epic> [--timeout <seconds>]");
+      const until = Date.now() + Number(f.timeout ?? 100) * 1000;
+      const missing = () => core.openBriefs(dir, epic).filter((b) => b.state === "no handoff yet");
+      while (missing().length && Date.now() < until) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+      const left = missing();
+      if (left.length) { out({ waiting_on: left.map((b) => b.id) }); process.exit(3); }
+      out({ ready: core.openBriefs(dir, epic).map((b) => `${b.id}: ${b.state}`) });
+      break;
+    }
     if (sub === "submit") {
       const h = JSON.parse(readFileSync(rest[0], "utf8"));
       const errs = core.validate("handoff", h);

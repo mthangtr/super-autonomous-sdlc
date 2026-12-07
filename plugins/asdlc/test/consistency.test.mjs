@@ -132,3 +132,35 @@ test("committing agent docs does not move the code SHA that evidence binds to", 
   git("add", "-A"); git("commit", "-qm", "docs");
   assert.equal(codeSha(d), before);
 });
+
+function briefed() {
+  const p = proj();
+  writeFileSync(join(p.d, "docs/handoffs/auth/B-1.brief.json"), JSON.stringify({ id: "B-1", epic: "auth", outcome: "o", why: "w", write_scope: ["src/auth/**"], acceptance_evidence: "t" }));
+  claimBrief(p.d, { agentId: "L1", epic: "auth", brief: "epic" });
+  return p;
+}
+const lead = { agent_type: "asdlc:lead", agent_id: "L1" };
+const handoff = (d, decision) => writeFileSync(join(d, "docs/handoffs/auth/B-1.handoff.json"), JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", ...(decision ? { decision: { decision } } : {}) }));
+
+test("a Lead cannot stop while a brief in its epic has no decided handoff", () => {
+  const { d } = briefed();
+  const stop = (s) => decideStop({ projectDir: d, input: { ...lead, session_id: s } });
+  const open = stop("s1");
+  assert.equal(open.block, true);
+  assert.match(open.reason, /B-1/);
+  assert.match(open.reason, /handoff wait/);
+  handoff(d);
+  assert.equal(stop("s2").block, true, "a submitted but undecided handoff still blocks");
+  handoff(d, "accept");
+  assert.equal(stop("s3").block, false);
+});
+
+test("handoff wait returns when every brief has a handoff, and times out otherwise", () => {
+  const { d } = briefed();
+  const run = (args) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "" }, encoding: "utf8" });
+  const late = run(["handoff", "wait", "auth", "--timeout", "1"]);
+  assert.equal(late.status, 3);
+  assert.match(late.stdout + late.stderr, /B-1/);
+  handoff(d);
+  assert.equal(run(["handoff", "wait", "auth", "--timeout", "1"]).status, 0);
+});
