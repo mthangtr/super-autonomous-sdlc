@@ -137,6 +137,7 @@ switch (cmd) {
     const p = join(dir, "docs/handoffs", epic, `${b.id}.brief.json`);
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, JSON.stringify(b, null, 2) + "\n");
+    core.commitRecord(dir, [p], `asdlc: brief ${epic}/${b.id}`);
     out(p);
     break;
   }
@@ -152,6 +153,7 @@ switch (cmd) {
       const p = join(dir, "docs/handoffs", epic, `${h.brief_id}.handoff.json`);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, JSON.stringify({ ...h, submitted_by: env.ASDLC_AGENT_ID ?? null, submitted_at: new Date().toISOString() }, null, 2) + "\n");
+      core.commitRecord(dir, [p], `asdlc: handoff ${epic}/${h.brief_id} (${h.status})`);
       out(p);
     } else if (sub === "decide") {
       if (role() && role() !== "lead") fail("only the Lead accepts or rejects a handoff");
@@ -163,6 +165,7 @@ switch (cmd) {
       const h = JSON.parse(readFileSync(p, "utf8"));
       h.decision = { decision, reason: f.reason, at: new Date().toISOString() };
       writeFileSync(p, JSON.stringify(h, null, 2) + "\n");
+      core.commitRecord(dir, [p], `asdlc: ${decision} ${epic}/${brief}`);
       out(`${decision}ed ${brief}`);
     } else fail(HELP);
     break;
@@ -177,6 +180,7 @@ switch (cmd) {
         claim: f.claim, observed: f.observed, driver: f.driver, baseline: f.baseline, treatment: f.treatment,
         artifacts: f.artifact ? [].concat(f.artifact) : [],
       });
+      core.commitRecord(dir, [dirname(r.manifestPath)], `asdlc: evidence ${f.feature} ${f.ac}`);
       out(r);
     } catch (e) { fail(e.message); }
     break;
@@ -201,6 +205,7 @@ switch (cmd) {
     s.features ??= {};
     s.features[feature] = { ...(s.features[feature] ?? {}), phase, updated_at: new Date().toISOString() };
     core.writeState(dir, s);
+    core.commitRecord(dir, [".asdlc/state.json"], `asdlc: ${feature} → ${phase}`);
     out(`${feature} → ${phase}`);
     break;
   }
@@ -215,6 +220,7 @@ switch (cmd) {
     const p = core.acceptancePath(dir, feature);
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, JSON.stringify({ decision: f.decision, note: f.note, sha: u.sha, at: new Date().toISOString() }, null, 2) + "\n");
+    core.commitRecord(dir, [p], `asdlc: G2 ${f.decision} ${feature}`);
     out(p);
     break;
   }
@@ -336,7 +342,7 @@ switch (cmd) {
   case "learn": {
     requireActive();
     if (sub === "collect") out(learn.collectSignals(dir));
-    else if (sub === "mark") { learn.markLearned(dir); out("lesson pass closed"); }
+    else if (sub === "mark") { learn.markLearned(dir); core.commitRecord(dir, ["AGENTS.md", ".asdlc/learn.json"], "asdlc: lesson pass"); out("lesson pass closed"); }
     else if (sub === "add") {
       const f = flags(rest);
       if (typeof f.section !== "string" || typeof f.lesson !== "string") fail("usage: learn add --section S --lesson L --evidence E");

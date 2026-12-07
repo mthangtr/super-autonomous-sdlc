@@ -107,14 +107,32 @@ export function checkCandidate(work, h) {
 }
 
 // The SHA of the last commit that changed product code. Commits that only add
-// evidence, handoffs or asdlc state do not move it, so committing the evidence
-// does not invalidate the evidence.
+// evidence, handoffs, plans, decisions, agent instructions or asdlc state do not
+// move it, so committing the record does not invalidate the evidence.
+const NOT_CODE = ["docs/uat", "docs/handoffs", "docs/plans", "docs/decisions", ".asdlc", "AGENTS.md", "CLAUDE.md"].map((p) => `:(exclude)${p}`);
 export function codeSha(dir) {
-  return git(dir, "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/uat", ":(exclude)docs/handoffs", ":(exclude).asdlc");
+  return git(dir, "log", "-1", "--format=%H", "--", ".", ...NOT_CODE);
 }
 
 function trackedDirty(dir) {
-  return git(dir, "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)docs/uat", ":(exclude)docs/handoffs", ":(exclude).asdlc");
+  return git(dir, "status", "--porcelain", "--untracked-files=no", "--", ".", ...NOT_CODE);
+}
+
+// The CLI commits each record file it writes, and only those paths, so the record
+// lives in git without sweeping in an agent's unfinished work. A commit git
+// refuses (mid-merge, a failing hook) is reported, never fatal.
+export function commitRecord(dir, paths, message) {
+  dir = recordRoot(dir);
+  const rels = paths.map((p) => relative(dir, isAbsolute(p) ? p : join(dir, p)));
+  try {
+    git(dir, "add", "--", ...rels);
+    if (!git(dir, "diff", "--cached", "--name-only", "--", ...rels)) return true;
+    git(dir, "commit", "-q", "-m", message, "--", ...rels);
+    return true;
+  } catch (e) {
+    process.stderr.write(`asdlc: wrote ${rels.join(", ")} but could not commit it (${String(e.message).split("\n")[0]}); commit it yourself\n`);
+    return false;
+  }
 }
 
 export function readState(dir) {
@@ -366,15 +384,13 @@ export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
   if (CLI_OWNED.some((g) => matchesGlob(rel, g))) {
     return { allow: false, reason: `${rel} is written only by the asdlc CLI (handoff submit, evidence record, phase set) so the record stays trustworthy` };
   }
-  let scope = ROLE_SCOPES[role];
+  // Fail closed: a caller whose scope is not bound writes nothing outside scratch.
+  let scope = role ? ROLE_SCOPES[role] : [".asdlc/tmp/**"];
   if (role === "peer" || role === "lead") {
     const ctx = briefContext(dir, input, env);
     if (ctx?.scope) scope = role === "lead" ? [...ctx.scope, "docs/plans/**", "docs/decisions/**"] : ctx.scope;
-    else if (input.agent_id && !env.ASDLC_ROLE) {
-      return { allow: false, reason: `claim your brief first: \`.asdlc/bin/asdlc brief claim <epic> <${role === "lead" ? "epic" : "brief-id"}>\` binds your write_scope` };
-    }
+    else return { allow: false, reason: `claim your brief first: \`.asdlc/bin/asdlc brief claim <epic> <${role === "lead" ? "epic" : "brief-id"}>\` binds your write_scope` };
   }
-  if (!scope) return { allow: true };
   if (scope.some((g) => matchesGlob(rel, g))) return { allow: true };
   return { allow: false, reason: `${role} may write only ${scope.join(", ")}; ${rel} is outside. Ask the owner of that scope (via your Lead) instead.` };
 }

@@ -94,3 +94,41 @@ test("a handoff or brief with no epic is refused instead of filed under _", () =
   assert.notEqual(w.status, 0);
   assert.match(w.stderr, /epic/);
 });
+
+test("writes fail closed: a Lead or Peer with no bound scope may not write project files", () => {
+  const { d } = proj();
+  assert.equal(write(d, {}, { ASDLC_ROLE: "lead", ASDLC_EPIC: "auth", ASDLC_AGENT_ID: "pl" }, "src/auth/a.ts"), false);
+  assert.equal(write(d, {}, { ASDLC_ROLE: "peer", ASDLC_AGENT_ID: "pp" }, "src/auth/a.ts"), false);
+});
+
+test("writes fail closed: a subagent with no asdlc role writes only scratch files", () => {
+  const { d } = proj();
+  const helper = { agent_type: "general-purpose", agent_id: "g1" };
+  assert.equal(write(d, helper, {}, "src/auth/a.ts"), false);
+  assert.equal(write(d, helper, {}, ".asdlc/tmp/notes.md"), true);
+});
+
+test("the CLI commits each record file it writes, and only that file", () => {
+  const { d, git } = proj();
+  const run = (args, env = {}) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "", ASDLC_EPIC: "", ...env }, encoding: "utf8" });
+  writeFileSync(join(d, "app.txt"), "work in progress");
+  const b = join(d, ".asdlc/tmp-b.json");
+  writeFileSync(b, JSON.stringify({ id: "B-1", epic: "auth", outcome: "o", why: "w", write_scope: ["src/auth/**"], acceptance_evidence: "t" }));
+  const r = run(["brief", "write", b], { ASDLC_ROLE: "lead" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(git("log", "-1", "--name-only", "--format="), "docs/handoffs/auth/B-1.brief.json");
+  assert.match(git("status", "--porcelain"), /app\.txt/, "unrelated work stays uncommitted");
+});
+
+test("committing agent docs does not move the code SHA that evidence binds to", async () => {
+  const { codeSha } = await import("../lib/core.mjs");
+  const { d, git } = proj();
+  const before = codeSha(d);
+  mkdirSync(join(d, "docs/plans/active"), { recursive: true });
+  mkdirSync(join(d, "docs/decisions"), { recursive: true });
+  writeFileSync(join(d, "docs/plans/active/auth.md"), "Playbook: feature\n");
+  writeFileSync(join(d, "docs/decisions/encode-x.md"), "x\n");
+  writeFileSync(join(d, "AGENTS.md"), "lessons\n");
+  git("add", "-A"); git("commit", "-qm", "docs");
+  assert.equal(codeSha(d), before);
+});
