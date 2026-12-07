@@ -15,6 +15,7 @@ import { Pressable, Text, View } from "react-native";
 import { roleOf } from "../shared/roles";
 import { featurePhases } from "../shared/rpc";
 import { ROLE_ICON, type Tone, agentState, gateAction, phaseBadge } from "../shared/view-model";
+import { elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage";
 
 type Props = PluginSidebarViewProps;
 type Colors = Props["theme"]["colors"];
@@ -38,6 +39,16 @@ function modelName(model: string | null): string | null {
 
 function stateOf(a: { status: "initializing" | "idle" | "running" | "error" | "closed"; requiresAttention: boolean; attentionReason: "finished" | "error" | "permission" | null; backgroundWork: { count: number } }) {
   return agentState({ status: a.status, requiresAttention: a.requiresAttention, attentionReason: a.attentionReason, backgroundCount: a.backgroundWork.count });
+}
+
+// Re-renders every 15s so running clocks move.
+function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
 }
 
 function StatusDot({ tone, colors }: { tone: Tone; colors: Colors }) {
@@ -101,7 +112,11 @@ function Row({ onPress, label, hint, selected, depth, colors, children }: {
 }
 
 function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef; depth: number }) {
-  const agent = useAgent(reference, (a) => ({ title: a.title, role: roleOf(a), model: a.model, state: stateOf(a) }));
+  const agent = useAgent(reference, (a) => ({
+    title: a.title, role: roleOf(a), model: a.model, state: stateOf(a), usage: usageOf(a.metadata),
+    clock: { status: a.status, createdAt: a.createdAt, lastActivityAt: a.lastActivityAt, backgroundCount: a.backgroundWork.count },
+  }));
+  const now = useNow();
   const children = useAgents({ where: (a) => a.parentAgent?.key === reference.key, orderBy: ["createdAt", "asc"] });
   if (!agent) return null;
   const { theme, navigation, active } = props;
@@ -126,7 +141,14 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
           <Text style={{ color: primary ? c.foreground : c.foregroundMuted, fontSize: 13, fontWeight: primary ? "600" : "400" }} numberOfLines={1}>{title}</Text>
           <Text style={{ color: c.foregroundMuted, fontSize: 11 }} numberOfLines={1}>{meta}</Text>
         </View>
-        {agent.state.actionable ? <ActionBadge tone={agent.state.tone} label={agent.state.label} colors={c} /> : null}
+        {agent.state.actionable ? (
+          <ActionBadge tone={agent.state.tone} label={agent.state.label} colors={c} />
+        ) : (
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={{ color: c.foregroundMuted, fontSize: 11, fontVariant: ["tabular-nums"] }}>{formatDuration(elapsed(agent.clock, now))}</Text>
+            {agent.usage ? <Text style={{ color: c.foregroundMuted, fontSize: 11, fontVariant: ["tabular-nums"] }}>{formatTokens(agent.usage.tokens)}</Text> : null}
+          </View>
+        )}
       </Row>
       {children.length ? (
         <View>

@@ -7,6 +7,7 @@ import { withSupervisorProfile } from "./shared/profile";
 import { addSupervisorProfile, featurePhases } from "./shared/rpc";
 import { pendingGates, readState } from "./server/gates";
 import { observerAlert, runObserver } from "./server/observer";
+import { USAGE_KEY, addTurn, usageOf } from "./shared/usage";
 
 export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
@@ -40,8 +41,13 @@ export default function contribute(server: PluginServerContext) {
 
   // Every launch of an asdlc agent carries its role, its id and the runtime name,
   // and starts by loading its role skill.
-  server.addHook("agent.open.before", async ({ request }) => {
+  // A role known only from a label or env is stored in metadata here, because the
+  // turn hooks see an agent's metadata but not its labels.
+  server.addHook("agent.open.before", async ({ request }, { paseo }) => {
     const role = asRole(request.metadata[ROLE_KEY]) ?? asRole(request.labels[ROLE_KEY]) ?? asRole(request.env.ASDLC_ROLE);
+    if (role && !asRole(request.metadata[ROLE_KEY])) {
+      void paseo.agents.ref(request.agentId).setMetadata({ [ROLE_KEY]: role }).catch((e) => console.log(`[asdlc] could not store the role of ${request.agentId}: ${e}`));
+    }
     if (!role || request.purpose !== "interactive") return;
     return {
       ...request,
@@ -58,6 +64,16 @@ export default function contribute(server: PluginServerContext) {
     if (!decision) return;
     console.log(`[asdlc] ${agent.id} ${request.name}: ${decision.behavior}`);
     await paseo.agents.ref(agent.id).respondToPermission({ requestId: request.id, response: decision });
+  });
+
+  // Keep each asdlc agent's token total: Paseo reports only the last turn's usage.
+  server.addHook("agent.turn.after", async ({ agent, outcome }, { paseo }) => {
+    if (outcome.kind !== "completed" || !roleOf(agent)) return;
+    const ref = paseo.agents.ref(agent.id);
+    await ref.refresh().catch((e) => console.log(`[asdlc] usage refresh failed for ${agent.id}: ${e}`));
+    const total = addTurn(usageOf(ref.metadata), ref.lastUsage);
+    await ref.setMetadata({ [USAGE_KEY]: { ...total } });
+    console.log(`[asdlc] ${agent.id} usage: ${total.tokens} tokens over ${total.turns} turns`);
   });
 
   // After a Lead's turn, run the protocol observer and send high findings to its Supervisor.
