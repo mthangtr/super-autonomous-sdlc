@@ -1,3 +1,4 @@
+import { SUPERVISOR_MARKER } from "./profile.ts";
 export const ROLE_KEY = "asdlc.role";
 export const ROLES = ["supervisor", "lead", "peer", "reviewer", "uat-verifier"] as const;
 export type Role = (typeof ROLES)[number];
@@ -15,8 +16,17 @@ export const ROLE_SKILL: Record<Role, string> = {
   "uat-verifier": "asdlc:uat",
 };
 
-// An agent's asdlc role: the metadata the create hook stores, else the label
-// `paseo run --label asdlc.role=...` sets (Paseo does not pass --env to that hook).
-export function roleOf(agent: { metadata?: Readonly<Record<string, unknown>> | null; labels?: Readonly<Record<string, string>> | null }): Role | null {
-  return asRole(agent.metadata?.[ROLE_KEY]) ?? asRole(agent.labels?.[ROLE_KEY]);
+// The one place an agent's asdlc role is decided. In order: the role stored in its
+// metadata; the asdlc.role label; the ASDLC_ROLE that `paseo run --env` passes;
+// Supervisor when the chat was started from the asdlc Supervisor profile. Server
+// hooks pass what their payload carries (turn and permission hooks see metadata
+// only), which is why the create and open hooks store the role in metadata.
+export function roleOf(src: {
+  metadata?: Readonly<Record<string, unknown>> | null;
+  labels?: Readonly<Record<string, string>> | null;
+  env?: Readonly<Record<string, string>> | null;
+  systemPrompt?: string | null;
+}): Role | null {
+  return asRole(src.metadata?.[ROLE_KEY]) ?? asRole(src.labels?.[ROLE_KEY]) ?? asRole(src.env?.ASDLC_ROLE)
+    ?? (src.systemPrompt?.includes(SUPERVISOR_MARKER) ? "supervisor" : null);
 }

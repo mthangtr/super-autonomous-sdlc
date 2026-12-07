@@ -1,16 +1,17 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { PaseoApi } from "@getpaseo/client";
-import { ROLE_KEY, ROLE_SKILL, asRole, roleOf } from "./shared/roles";
-import { permissionDecision } from "./server/policy";
-import { launchMode, launchRole } from "./server/launch";
-import { withSupervisorProfile } from "./shared/profile";
-import { addSupervisorProfile, featurePhases } from "./shared/rpc";
-import { pendingGates, readState } from "./server/gates";
-import { observerAlert, runObserver } from "./server/observer";
-import { USAGE_KEY, addTurn, usageOf } from "./shared/usage";
+import { ROLE_KEY, ROLE_SKILL, asRole, roleOf } from "./shared/roles.ts";
+import { permissionDecision } from "./server/policy.ts";
+import { launchMode } from "./server/launch.ts";
+import { withSupervisorProfile } from "./shared/profile.ts";
+import { addSupervisorProfile, featurePhases } from "./shared/rpc.ts";
+import { pendingGates, readState } from "./server/gates.ts";
+import { observerAlert, runObserver } from "./server/observer.ts";
+import { USAGE_KEY, addTurn, usageOf } from "./shared/usage.ts";
 
 export default function contribute(server: PluginServerContext) {
   const notified = new Set<string>();
+  const usageWrites = new Map<string, Promise<void>>();
   let profileChecked = false;
 
   // The "asdlc Supervisor" profile is in every model picker as soon as the plugin
@@ -25,12 +26,11 @@ export default function contribute(server: PluginServerContext) {
     return next !== null;
   }
 
-  // Persist the role an agent was launched with (`paseo run --env ASDLC_ROLE=...`, or
-  // Supervisor for a chat started from the asdlc Supervisor profile), so hooks that
-  // only see agent metadata can find it. Any other chat stays an ordinary agent.
+  // Store the role an agent is created with (`paseo run --env ASDLC_ROLE=...`, or the
+  // Supervisor profile) and start it in Auto mode. Any other chat stays ordinary.
   server.addHook("agent.create.before", async ({ request }, { paseo }) => {
     if (!profileChecked) await ensureProfile(paseo).catch((e) => console.log(`[asdlc] could not add the profile: ${e}`));
-    const role = asRole(launchRole(request.env, request.config.systemPrompt));
+    const role = roleOf({ metadata: request.metadata, env: request.env, systemPrompt: request.config.systemPrompt });
     if (!role) return;
     return {
       ...request,
@@ -40,15 +40,18 @@ export default function contribute(server: PluginServerContext) {
   });
 
   // Every launch of an asdlc agent carries its role, its id and the runtime name,
-  // and starts by loading its role skill.
-  // A role known only from a label or env is stored in metadata here, because the
-  // turn hooks see an agent's metadata but not its labels.
+  // and starts by loading its role skill. A role known only from the label (an agent
+  // run without --env) is stored in metadata here, because the turn and permission
+  // hooks see metadata but not labels. Paseo refuses a metadata change in this hook's
+  // result (its type allows one), so it is written through the API without waiting:
+  // a permission request in the first second of the agent's life may miss the role.
   server.addHook("agent.open.before", async ({ request }, { paseo }) => {
-    const role = asRole(request.metadata[ROLE_KEY]) ?? asRole(request.labels[ROLE_KEY]) ?? asRole(request.env.ASDLC_ROLE);
-    if (role && !asRole(request.metadata[ROLE_KEY])) {
+    const role = roleOf({ metadata: request.metadata, labels: request.labels, env: request.env });
+    if (!role) return;
+    if (!asRole(request.metadata[ROLE_KEY])) {
       void paseo.agents.ref(request.agentId).setMetadata({ [ROLE_KEY]: role }).catch((e) => console.log(`[asdlc] could not store the role of ${request.agentId}: ${e}`));
     }
-    if (!role || request.purpose !== "interactive") return;
+    if (request.purpose !== "interactive") return;
     return {
       ...request,
       env: { ...request.env, ASDLC_ROLE: role, ASDLC_AGENT_ID: request.agentId, ASDLC_RUNTIME: "paseo" },
@@ -67,13 +70,20 @@ export default function contribute(server: PluginServerContext) {
   });
 
   // Keep each asdlc agent's token total: Paseo reports only the last turn's usage.
-  server.addHook("agent.turn.after", async ({ agent, outcome }, { paseo }) => {
-    if (outcome.kind !== "completed" || !roleOf(agent)) return;
-    const ref = paseo.agents.ref(agent.id);
-    await ref.refresh().catch((e) => console.log(`[asdlc] usage refresh failed for ${agent.id}: ${e}`));
-    const total = addTurn(usageOf(ref.metadata), ref.lastUsage);
-    await ref.setMetadata({ [USAGE_KEY]: { ...total } });
-    console.log(`[asdlc] ${agent.id} usage: ${total.tokens} tokens over ${total.turns} turns`);
+  // Every turn counts, failed and canceled ones too, and one agent's writes run one
+  // after another so two turns ending close together cannot overwrite each other.
+  server.addHook("agent.turn.after", async ({ agent }, { paseo }) => {
+    if (!roleOf(agent)) return;
+    const write = (usageWrites.get(agent.id) ?? Promise.resolve()).then(async () => {
+      const ref = paseo.agents.ref(agent.id);
+      await ref.refresh().catch((e) => console.log(`[asdlc] usage refresh failed for ${agent.id}: ${e}`));
+      const total = addTurn(usageOf(ref.metadata ?? agent.metadata), ref.lastUsage);
+      await ref.setMetadata({ [USAGE_KEY]: { ...total } });
+      console.log(`[asdlc] ${agent.id} usage: ${total.tokens} tokens over ${total.turns} turns`);
+    }).catch((e) => console.log(`[asdlc] could not store usage for ${agent.id}: ${e}`));
+    usageWrites.set(agent.id, write);
+    await write;
+    if (usageWrites.get(agent.id) === write) usageWrites.delete(agent.id);
   });
 
   // After a Lead's turn, run the protocol observer and send high findings to its Supervisor.

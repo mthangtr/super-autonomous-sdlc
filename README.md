@@ -113,13 +113,14 @@ claude plugin install asdlc@super-autonomous-sdlc
 
 The plugin then:
 
-- gives every asdlc agent its role, id and runtime, and tells it to load its role skill;
+- gives every asdlc agent its role, id and runtime, tells it to load its role skill, and starts it in Auto mode unless you picked another mode;
 - answers routine permission requests (file tools, tests, builds, commits, the asdlc CLI, `paseo run`) and refuses outward or destructive ones (`git push`, publishing, `sudo`, `reset --hard`), which the Supervisor brings to you;
 - notifies you when a feature reaches G1 or G2;
-- sends the observer's findings to the Supervisor after each Lead turn.
+- sends the observer's findings to the Supervisor after each Lead turn;
+- shows the tree in the sidebar: "Needs you" on top (gates and agents waiting on an approval or an error), then each feature's phase and every agent's status, run time and token total. While a turn runs the total climbs live as an estimate (`~`); Paseo gives the exact count when the turn ends. Claude subagents inside an agent (the reviewers, the UAT verifier) have no row: Paseo does not expose them to plugins.
 
 > [!IMPORTANT]
-> Paseo cannot lock a running agent's chat box. Talk only to the Supervisor (the ● row); Leads and Peers forward anything you send them back to it.
+> Paseo cannot lock a running agent's chat box. Talk only to the Supervisor (the bold crown row; every other row is marked "view"); Leads and Peers forward anything you send them back to it.
 
 ## What code enforces
 

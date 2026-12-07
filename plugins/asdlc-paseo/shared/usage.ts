@@ -1,3 +1,4 @@
+import { isWorking } from "./view-model.ts";
 // Paseo reports only the last turn's usage, so the server adds each finished turn
 // into the agent's metadata under USAGE_KEY and the sidebar reads the total.
 export const USAGE_KEY = "asdlc.usage";
@@ -7,8 +8,7 @@ export interface TurnUsage { inputTokens?: number; cachedInputTokens?: number; o
 
 export function addTurn(total: Usage | null, turn: TurnUsage | null): Usage {
   const base = total ?? { tokens: 0, turns: 0 };
-  if (!turn) return base;
-  const tokens = (turn.inputTokens ?? 0) + (turn.cachedInputTokens ?? 0) + (turn.outputTokens ?? 0);
+  const tokens = (turn?.inputTokens ?? 0) + (turn?.cachedInputTokens ?? 0) + (turn?.outputTokens ?? 0);
   return { tokens: base.tokens + tokens, turns: base.turns + 1 };
 }
 
@@ -17,11 +17,13 @@ export function usageOf(metadata: Readonly<Record<string, unknown>> | null | und
   return u && typeof u === "object" && typeof u.tokens === "number" && typeof u.turns === "number" ? { tokens: u.tokens, turns: u.turns } : null;
 }
 
-// Mid-turn Paseo reports only the context the turn is using, so a running agent shows
-// its finished turns plus that context: a lower bound, replaced by the exact total
-// when the turn ends.
-export function displayTokens(total: Usage | null, liveContext: number | null, running: boolean): { tokens: number; estimate: boolean } | null {
-  if (running && liveContext !== null) return { tokens: (total?.tokens ?? 0) + liveContext, estimate: true };
+// Mid-turn Paseo reports only the context a running turn is using. The sidebar
+// shows the finished turns plus that context, a lower bound, tied to the number of
+// turns counted when it was read: it gives way once that turn's exact total is stored.
+export interface LiveContext { context: number; baseTurns: number }
+
+export function displayTokens(total: Usage | null, live: LiveContext | null): { tokens: number; estimate: boolean } | null {
+  if (live && live.baseTurns === (total?.turns ?? 0)) return { tokens: (total?.tokens ?? 0) + live.context, estimate: true };
   return total ? { tokens: total.tokens, estimate: false } : null;
 }
 
@@ -40,8 +42,14 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-// A working agent (running, or with background work left) is still on the clock.
+// A working agent is still on the clock; a stopped one froze at its last activity.
 export function elapsed(a: { status: string; createdAt: string; lastActivityAt: string; backgroundCount: number }, now: number): number {
-  const working = a.status === "running" || a.backgroundCount > 0;
-  return Math.max(0, (working ? now : Date.parse(a.lastActivityAt)) - Date.parse(a.createdAt));
+  return Math.max(0, (isWorking(a) ? now : Date.parse(a.lastActivityAt)) - Date.parse(a.createdAt));
+}
+
+// "claude-opus-5-5" → "Opus 5.5", the way Paseo names models.
+export function modelName(model: string | null): string | null {
+  if (!model) return null;
+  const [family, ...version] = model.replace(/^claude-/, "").split("-");
+  return `${family.charAt(0).toUpperCase()}${family.slice(1)}${version.length ? ` ${version.join(".")}` : ""}`;
 }

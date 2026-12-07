@@ -12,10 +12,15 @@ export interface AgentLike {
 
 export interface State { tone: Tone; label: string; actionable: boolean }
 
+// Running a turn, or with shells or monitors left running after it.
+export function isWorking(a: { status: string; backgroundCount: number }): boolean {
+  return a.status === "running" || a.backgroundCount > 0;
+}
+
 export function agentState(a: AgentLike): State {
   if (a.requiresAttention && a.attentionReason === "permission") return { tone: "warning", label: "needs approval", actionable: true };
   if (a.status === "error" || a.attentionReason === "error") return { tone: "danger", label: "error", actionable: true };
-  if (a.status === "running" || a.backgroundCount > 0) return { tone: "running", label: "working", actionable: false };
+  if (isWorking(a)) return { tone: "running", label: "working", actionable: false };
   if (a.status === "initializing") return { tone: "muted", label: "starting", actionable: false };
   if (a.requiresAttention && a.attentionReason === "finished") return { tone: "success", label: "finished", actionable: false };
   if (a.status === "closed") return { tone: "muted", label: "closed", actionable: false };

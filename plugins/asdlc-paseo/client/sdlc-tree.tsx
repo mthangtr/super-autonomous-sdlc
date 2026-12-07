@@ -11,12 +11,12 @@ import {
   useRpc,
 } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { roleOf } from "../shared/roles";
 import { featurePhases } from "../shared/rpc";
 import { ROLE_ICON, type Tone, agentState, gateAction, phaseBadge } from "../shared/view-model";
-import { displayTokens, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage";
+import { type LiveContext, displayTokens, elapsed, formatDuration, formatTokens, modelName, usageOf } from "../shared/usage";
 
 type Props = PluginSidebarViewProps;
 type Colors = Props["theme"]["colors"];
@@ -29,13 +29,6 @@ const INDENT = 12;
 function toneColor(c: Colors, tone: Tone): string {
   const map: Record<Tone, string> = { muted: c.foregroundMuted, running: c.foreground, success: c.statusSuccess, warning: c.statusWarning, danger: c.statusDanger };
   return map[tone];
-}
-
-// "claude-opus-5-5" → "Opus 5.5", the way Paseo names models.
-function modelName(model: string | null): string | null {
-  if (!model) return null;
-  const [family, ...version] = model.replace(/^claude-/, "").split("-");
-  return `${family.charAt(0).toUpperCase()}${family.slice(1)}${version.length ? ` ${version.join(".")}` : ""}`;
 }
 
 function stateOf(a: { status: "initializing" | "idle" | "running" | "error" | "closed"; requiresAttention: boolean; attentionReason: "finished" | "error" | "permission" | null; backgroundWork: { count: number } }) {
@@ -52,23 +45,27 @@ function useNow(): number {
   return now;
 }
 
-// The context a running turn is using, which Paseo updates live mid-turn. Null when
-// the agent is not running or has not reported yet.
-function useLiveContext(reference: AgentRef, running: boolean): number | null {
+// The context a running turn is using, which Paseo updates live only while a turn
+// runs, tagged with the turns counted so far (see displayTokens). The last reading is
+// kept after the turn ends, until the exact total replaces it.
+function useLiveContext(reference: AgentRef, running: boolean, turns: number): LiveContext | null {
   const paseo = usePaseo();
-  const [context, setContext] = useState<number | null>(null);
+  const [live, setLive] = useState<LiveContext | null>(null);
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
   useEffect(() => {
-    setContext(null);
     if (!running) return;
     const handle = paseo.agents.ref(reference);
-    const read = () => setContext(handle.lastUsage?.contextWindowUsedTokens ?? null);
+    const take = (context: number | undefined) => {
+      if (context !== undefined) setLive({ context, baseTurns: turnsRef.current });
+    };
     const stop = handle.subscribe((update) => {
-      if (update.kind === "upsert") setContext(update.agent.lastUsage?.contextWindowUsedTokens ?? null);
+      if (update.kind === "upsert") take(update.agent.lastUsage?.contextWindowUsedTokens);
     });
-    handle.refresh().then(read, () => {});
+    handle.refresh().then(() => take(handle.lastUsage?.contextWindowUsedTokens ?? undefined), () => {});
     return stop;
   }, [paseo, reference.key, running]);
-  return context;
+  return live;
 }
 
 function StatusDot({ tone, colors }: { tone: Tone; colors: Colors }) {
@@ -137,7 +134,7 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
     clock: { status: a.status, createdAt: a.createdAt, lastActivityAt: a.lastActivityAt, backgroundCount: a.backgroundWork.count },
   }));
   const now = useNow();
-  const live = useLiveContext(reference, agent?.clock.status === "running");
+  const live = useLiveContext(reference, agent?.clock.status === "running", agent?.usage?.turns ?? 0);
   const children = useAgents({ where: (a) => a.parentAgent?.key === reference.key, orderBy: ["createdAt", "asc"] });
   if (!agent) return null;
   const { theme, navigation, active } = props;
@@ -145,7 +142,7 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
   const primary = agent.role === "supervisor";
   const role = agent.role ?? "agent";
   const title = (agent.title ?? role).replace(/^(lead|peer|reviewer|uat-verifier):\s*/i, "");
-  const tokens = displayTokens(agent.usage, live, agent.clock.status === "running");
+  const tokens = displayTokens(agent.usage, live);
   const meta = [role, modelName(agent.model), primary ? null : "view"].filter(Boolean).join(" · ");
   return (
     <View>

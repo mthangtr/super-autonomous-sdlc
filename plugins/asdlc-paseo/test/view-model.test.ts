@@ -2,7 +2,7 @@
 // what is running, what waits on them, and what broke.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentState, gateAction, phaseBadge, ROLE_ICON } from "../shared/view-model.ts";
+import { agentState, gateAction, isWorking, phaseBadge, ROLE_ICON } from "../shared/view-model.ts";
 
 const a = (over: Partial<Parameters<typeof agentState>[0]>) => ({ status: "idle" as const, requiresAttention: false, attentionReason: null, backgroundCount: 0, ...over });
 
@@ -35,4 +35,10 @@ test("only the two human gates become actions, phrased as what to do", () => {
 
 test("every role has a Lucide icon in PascalCase, the form Paseo looks up", () => {
   for (const name of Object.values(ROLE_ICON)) assert.match(name, /^[A-Z][A-Za-z]+$/);
+});
+
+test("an agent with background work left is still working, even between turns", () => {
+  assert.equal(isWorking({ status: "idle", backgroundCount: 1 }), true);
+  assert.equal(isWorking({ status: "running", backgroundCount: 0 }), true);
+  assert.equal(isWorking({ status: "idle", backgroundCount: 0 }), false);
 });
