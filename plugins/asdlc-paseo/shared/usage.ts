@@ -31,6 +31,12 @@ export function usageOf(metadata: Readonly<Record<string, unknown>> | null | und
 export interface LiveContext { context: number; baseTurns: number; at: number }
 export const LIVE_GRACE_MS = 15_000;
 
+// Restarts the grace period when the agent stops: the last reading may be minutes old
+// if the turn ended on a long, quiet tool call.
+export function stopLive(live: LiveContext | null, now: number): LiveContext | null {
+  return live && { ...live, at: now };
+}
+
 export function displayTokens(total: Usage | null, live: LiveContext | null, running: boolean, now: number): { tokens: number; estimate: boolean } | null {
   const fresh = live && live.baseTurns === (total?.turns ?? 0) && (running || now - live.at < LIVE_GRACE_MS);
   if (fresh) return { tokens: (total?.tokens ?? 0) + live.context, estimate: true };

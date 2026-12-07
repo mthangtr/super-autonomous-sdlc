@@ -16,7 +16,7 @@ import { Pressable, Text, View } from "react-native";
 import { roleOf } from "../shared/roles";
 import { featurePhases } from "../shared/rpc";
 import { ROLE_ICON, type Tone, agentState, gateAction, phaseBadge } from "../shared/view-model";
-import { type LiveContext, displayTokens, elapsed, formatDuration, formatTokens, modelName, usageOf } from "../shared/usage";
+import { type LiveContext, displayTokens, stopLive, elapsed, formatDuration, formatTokens, modelName, usageOf } from "../shared/usage";
 
 type Props = PluginSidebarViewProps;
 type Colors = Props["theme"]["colors"];
@@ -54,7 +54,10 @@ function useLiveContext(reference: AgentRef, running: boolean, turns: number): L
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      setLive((last) => stopLive(last, Date.now()));
+      return;
+    }
     const handle = paseo.agents.ref(reference);
     const take = (context: number | undefined) => {
       if (context !== undefined) setLive({ context, baseTurns: turnsRef.current, at: Date.now() });

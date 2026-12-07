@@ -2,7 +2,7 @@
 // Paseo only reports the last turn's usage, so the plugin keeps the running total.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTurn, displayTokens, modelName, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
+import { addTurn, displayTokens, stopLive, modelName, elapsed, formatDuration, formatTokens, usageOf } from "../shared/usage.ts";
 
 test("each finished turn adds its input, cached and output tokens to the agent's total", () => {
   const first = addTurn(null, { inputTokens: 10, cachedInputTokens: 1000, outputTokens: 200 });
@@ -63,6 +63,11 @@ test("right after the turn ends the estimate holds until that turn's exact total
   const live = { context: 120_000, baseTurns: 4, at: NOW - 2_000 };
   assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, live, false, NOW), { tokens: 1_120_000, estimate: true }, "total not stored yet");
   assert.deepEqual(displayTokens({ tokens: 1_400_000, turns: 5 }, live, false, NOW), { tokens: 1_400_000, estimate: false }, "exact total arrived");
+});
+
+test("the grace period counts from when the agent stopped, not from its last reading, so a long quiet tool call does not make the number dip", () => {
+  assert.deepEqual(stopLive({ context: 120_000, baseTurns: 4, at: NOW - 600_000 }, NOW), { context: 120_000, baseTurns: 4, at: NOW });
+  assert.equal(stopLive(null, NOW), null);
 });
 
 test("an estimate never sticks on a stopped agent whose total never arrives", () => {

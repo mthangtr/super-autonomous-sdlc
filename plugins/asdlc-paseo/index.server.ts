@@ -77,15 +77,18 @@ export default function contribute(server: PluginServerContext) {
   server.addHook("agent.turn.after", async ({ agent }, { paseo }) => {
     if (!roleOf(agent)) return;
     const ref = paseo.agents.ref(agent.id);
+    const read = async () => {
+      if (!(await ref.refresh())) throw new Error("Paseo returned no snapshot");
+    };
     try {
-      await ref.refresh();
+      await read();
     } catch (e) {
       console.log(`[asdlc] usage not recorded for ${agent.id}: ${e}`);
       return;
     }
     const turn = ref.lastUsage;
     const write = (usageWrites.get(agent.id) ?? Promise.resolve()).then(async () => {
-      await ref.refresh();
+      await read();
       const total = addTurn(usageOf(ref.metadata), turn);
       await ref.setMetadata({ [USAGE_KEY]: { ...total } });
       console.log(`[asdlc] ${agent.id} usage: ${total.tokens} tokens over ${total.turns} turns`);
