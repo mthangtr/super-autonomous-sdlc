@@ -90,7 +90,7 @@ test("the installed CLI copy cannot be edited by agents", () => {
   assert.equal(JSON.parse(b.stdout).hookSpecificOutput.permissionDecision, "deny");
 });
 
-test("video from external screenshots (mobile/desktop): cursor target from --box, demo.mp4 built", { skip: (() => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return false; } catch { return true; } })() }, () => {
+test("video from external screenshots (mobile/desktop): red box from --box, demo.mp4 built", { skip: (() => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return false; } catch { return true; } })() }, () => {
   const p = project();
   p.run(["init"]);
   const shot = join(p.dir, "s1.png");

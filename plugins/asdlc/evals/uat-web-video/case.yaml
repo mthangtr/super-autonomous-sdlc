@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: uat-web-video
-description: Web UAT drives a real browser, records a captioned walkthrough demo video, and reports the failing AC (INCONCLUSIVE when no browser can start).
+description: Web UAT drives a real browser, records a live demo video with red boxes, and reports the failing AC (INCONCLUSIVE when no browser can start).
 tags: [uat, web, video]
 runs: 2
 context:

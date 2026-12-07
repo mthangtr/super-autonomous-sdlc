@@ -21,7 +21,7 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 
 ## UAT demo video, observer, lessons
 
-- `asdlc video start/act/shot/stop` drives a browser and builds `demo.mp4`, an edited walkthrough: title card, a cursor gliding to and clicking each element, crossfades, captions, and pacing set by each step's content rather than by how long the agent took; plus `demo.srt` and a `demo.md` transcript. `video start --external` + `video add --image --box` does the same from mobile or desktop screenshots. Requires ffmpeg; captions and cards are rendered with agent-browser (without it, captions go only to `demo.srt` and `demo.md`).
+- `asdlc video start/act/shot/stop` records the browser live at 1920x1080 while the verifier works: the real cursor moves to each element before acting, and `stop` cuts `demo.mp4` so each step keeps its real footage and every pause between steps lasts 1.5s, with a red box and step label on each element. `video start --external` + `video add --image --box` builds the same from mobile or desktop screenshots, one framed still per step. Requires ffmpeg and agent-browser (labels are rendered with it; without it, red boxes only).
 - `asdlc observe [--judge]` reports protocol breaks from the record; the judge alerts only on confident gaps.
 - `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block; a repeated mistake becomes an encode decision (`asdlc:correct`).
 
