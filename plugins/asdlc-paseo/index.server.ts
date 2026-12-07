@@ -70,17 +70,26 @@ export default function contribute(server: PluginServerContext) {
   });
 
   // Keep each asdlc agent's token total: Paseo reports only the last turn's usage.
-  // Every turn counts, failed and canceled ones too, and one agent's writes run one
-  // after another so two turns ending close together cannot overwrite each other.
+  // The turn's usage is read as soon as the turn ends, before waiting behind an
+  // earlier write; every turn counts, failed and canceled ones too; and one agent's
+  // writes run one after another so two turns ending together cannot overwrite each
+  // other. When the read fails nothing is written rather than a stale total.
   server.addHook("agent.turn.after", async ({ agent }, { paseo }) => {
     if (!roleOf(agent)) return;
+    const ref = paseo.agents.ref(agent.id);
+    try {
+      await ref.refresh();
+    } catch (e) {
+      console.log(`[asdlc] usage not recorded for ${agent.id}: ${e}`);
+      return;
+    }
+    const turn = ref.lastUsage;
     const write = (usageWrites.get(agent.id) ?? Promise.resolve()).then(async () => {
-      const ref = paseo.agents.ref(agent.id);
-      await ref.refresh().catch((e) => console.log(`[asdlc] usage refresh failed for ${agent.id}: ${e}`));
-      const total = addTurn(usageOf(ref.metadata ?? agent.metadata), ref.lastUsage);
+      await ref.refresh();
+      const total = addTurn(usageOf(ref.metadata), turn);
       await ref.setMetadata({ [USAGE_KEY]: { ...total } });
       console.log(`[asdlc] ${agent.id} usage: ${total.tokens} tokens over ${total.turns} turns`);
-    }).catch((e) => console.log(`[asdlc] could not store usage for ${agent.id}: ${e}`));
+    }).catch((e) => console.log(`[asdlc] usage not recorded for ${agent.id}: ${e}`));
     usageWrites.set(agent.id, write);
     await write;
     if (usageWrites.get(agent.id) === write) usageWrites.delete(agent.id);

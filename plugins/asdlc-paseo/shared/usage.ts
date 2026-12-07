@@ -3,27 +3,37 @@ import { isWorking } from "./view-model.ts";
 // into the agent's metadata under USAGE_KEY and the sidebar reads the total.
 export const USAGE_KEY = "asdlc.usage";
 
-export interface Usage { tokens: number; turns: number }
+// `last` fingerprints the usage already counted: Paseo keeps the previous turn's
+// usage when a turn ends without reporting any (canceled early), and that must not
+// be added twice.
+export interface Usage { tokens: number; turns: number; last?: string }
 export interface TurnUsage { inputTokens?: number; cachedInputTokens?: number; outputTokens?: number }
 
 export function addTurn(total: Usage | null, turn: TurnUsage | null): Usage {
   const base = total ?? { tokens: 0, turns: 0 };
-  const tokens = (turn?.inputTokens ?? 0) + (turn?.cachedInputTokens ?? 0) + (turn?.outputTokens ?? 0);
-  return { tokens: base.tokens + tokens, turns: base.turns + 1 };
+  const counted = { inputTokens: turn?.inputTokens ?? 0, cachedInputTokens: turn?.cachedInputTokens ?? 0, outputTokens: turn?.outputTokens ?? 0 };
+  const key = JSON.stringify(counted);
+  const tokens = key === base.last ? 0 : counted.inputTokens + counted.cachedInputTokens + counted.outputTokens;
+  return { tokens: base.tokens + tokens, turns: base.turns + 1, last: tokens ? key : base.last };
 }
 
 export function usageOf(metadata: Readonly<Record<string, unknown>> | null | undefined): Usage | null {
   const u = metadata?.[USAGE_KEY] as Partial<Usage> | undefined;
-  return u && typeof u === "object" && typeof u.tokens === "number" && typeof u.turns === "number" ? { tokens: u.tokens, turns: u.turns } : null;
+  if (!u || typeof u !== "object" || typeof u.tokens !== "number" || typeof u.turns !== "number") return null;
+  return typeof u.last === "string" ? { tokens: u.tokens, turns: u.turns, last: u.last } : { tokens: u.tokens, turns: u.turns };
 }
 
-// Mid-turn Paseo reports only the context a running turn is using. The sidebar
-// shows the finished turns plus that context, a lower bound, tied to the number of
-// turns counted when it was read: it gives way once that turn's exact total is stored.
-export interface LiveContext { context: number; baseTurns: number }
+// Mid-turn Paseo reports only the context a running turn is using. The sidebar shows
+// the finished turns plus that context, a lower bound. A reading is tagged with the
+// turns counted when it was taken and when it was taken: it gives way to the exact
+// total once that turn's total is stored, and on a stopped agent it expires after
+// LIVE_GRACE_MS so it can never stick if the total never comes.
+export interface LiveContext { context: number; baseTurns: number; at: number }
+export const LIVE_GRACE_MS = 15_000;
 
-export function displayTokens(total: Usage | null, live: LiveContext | null): { tokens: number; estimate: boolean } | null {
-  if (live && live.baseTurns === (total?.turns ?? 0)) return { tokens: (total?.tokens ?? 0) + live.context, estimate: true };
+export function displayTokens(total: Usage | null, live: LiveContext | null, running: boolean, now: number): { tokens: number; estimate: boolean } | null {
+  const fresh = live && live.baseTurns === (total?.turns ?? 0) && (running || now - live.at < LIVE_GRACE_MS);
+  if (fresh) return { tokens: (total?.tokens ?? 0) + live.context, estimate: true };
   return total ? { tokens: total.tokens, estimate: false } : null;
 }
 

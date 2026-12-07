@@ -6,18 +6,28 @@ import { addTurn, displayTokens, modelName, elapsed, formatDuration, formatToken
 
 test("each finished turn adds its input, cached and output tokens to the agent's total", () => {
   const first = addTurn(null, { inputTokens: 10, cachedInputTokens: 1000, outputTokens: 200 });
-  assert.deepEqual(first, { tokens: 1210, turns: 1 });
-  assert.deepEqual(addTurn(first, { inputTokens: 5, outputTokens: 95 }), { tokens: 1310, turns: 2 });
+  assert.equal(first.tokens, 1210);
+  assert.equal(first.turns, 1);
+  const second = addTurn(first, { inputTokens: 5, outputTokens: 95 });
+  assert.deepEqual([second.tokens, second.turns], [1310, 2]);
 });
 
-test("a turn with no usage reported still counts as a turn but adds no tokens, so the total never resets and a live estimate never sticks", () => {
-  assert.deepEqual(addTurn({ tokens: 500, turns: 3 }, null), { tokens: 500, turns: 4 });
+test("a turn with no usage reported still counts as a turn but adds no tokens, so the total never resets", () => {
+  const t = addTurn({ tokens: 500, turns: 3 }, null);
+  assert.deepEqual([t.tokens, t.turns], [500, 4]);
+});
+
+test("a turn that ends without new usage (canceled early) does not count the previous turn's tokens again", () => {
+  const usage = { inputTokens: 10, cachedInputTokens: 50_000, outputTokens: 300 };
+  const once = addTurn(null, usage);
+  const again = addTurn(once, { ...usage });
+  assert.deepEqual([again.tokens, again.turns], [50_310, 2]);
 });
 
 test("a stored total that is not the expected shape reads as no usage instead of crashing the row", () => {
   assert.equal(usageOf({ "asdlc.usage": "garbage" }), null);
   assert.equal(usageOf({}), null);
-  assert.deepEqual(usageOf({ "asdlc.usage": { tokens: 42, turns: 1 } }), { tokens: 42, turns: 1 });
+  assert.deepEqual(usageOf({ "asdlc.usage": { tokens: 42, turns: 1, last: "x" } }), { tokens: 42, turns: 1, last: "x" });
 });
 
 test("token counts read the way people say them", () => {
@@ -41,16 +51,24 @@ test("a running agent's clock keeps going; a stopped one freezes at its last act
   assert.equal(elapsed({ status: "idle", createdAt: created, lastActivityAt: last, backgroundCount: 0 }, now), 20 * 60_000);
 });
 
+const NOW = 1_000_000;
+
 test("while a turn runs, the total climbs live by the context the turn is using, marked as an estimate", () => {
-  assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, { context: 120_000, baseTurns: 4 }), { tokens: 1_120_000, estimate: true });
-  assert.deepEqual(displayTokens(null, { context: 80_000, baseTurns: 0 }), { tokens: 80_000, estimate: true });
+  const live = { context: 120_000, baseTurns: 4, at: NOW - 60_000 };
+  assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, live, true, NOW), { tokens: 1_120_000, estimate: true });
+  assert.deepEqual(displayTokens(null, { ...live, baseTurns: 0 }, true, NOW), { tokens: 120_000, estimate: true });
 });
 
-test("the estimate stays until that turn's exact total arrives, so the number never dips at turn end", () => {
-  const live = { context: 120_000, baseTurns: 4 };
-  assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, live), { tokens: 1_120_000, estimate: true }, "turn ended, total not stored yet");
-  assert.deepEqual(displayTokens({ tokens: 1_400_000, turns: 5 }, live), { tokens: 1_400_000, estimate: false }, "exact total arrived");
-  assert.equal(displayTokens(null, null), null);
+test("right after the turn ends the estimate holds until that turn's exact total arrives, so the number never dips", () => {
+  const live = { context: 120_000, baseTurns: 4, at: NOW - 2_000 };
+  assert.deepEqual(displayTokens({ tokens: 1_000_000, turns: 4 }, live, false, NOW), { tokens: 1_120_000, estimate: true }, "total not stored yet");
+  assert.deepEqual(displayTokens({ tokens: 1_400_000, turns: 5 }, live, false, NOW), { tokens: 1_400_000, estimate: false }, "exact total arrived");
+});
+
+test("an estimate never sticks on a stopped agent whose total never arrives", () => {
+  const live = { context: 120_000, baseTurns: 0, at: NOW - 60_000 };
+  assert.equal(displayTokens(null, live, false, NOW), null);
+  assert.deepEqual(displayTokens({ tokens: 9, turns: 0 }, live, false, NOW), { tokens: 9, estimate: false });
 });
 
 test("an estimate reads with a tilde so it is never mistaken for the exact count", () => {

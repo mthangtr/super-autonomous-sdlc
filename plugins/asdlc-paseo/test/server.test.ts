@@ -8,16 +8,22 @@ import contribute from "../index.server.ts";
 type Hook = (payload: any, ctx: any) => Promise<any>;
 
 function fakePaseo() {
-  const agents = new Map<string, { metadata: Record<string, unknown>; lastUsage: unknown }>();
+  const agents = new Map<string, { metadata: Record<string, unknown>; lastUsage: unknown; refreshFails?: boolean }>();
   const paseo = {
     config: { get: async () => ({ config: { agentProfiles: [{ id: "asdlc-supervisor" }] } }), patch: async () => {} },
     agents: {
+      // Like Paseo's handle: reads null until refresh() takes a snapshot of the agent.
       ref(id: string) {
         const a = agents.get(id)!;
+        let snap: { metadata: Record<string, unknown>; lastUsage: unknown } | null = null;
         return {
-          get metadata() { return a.metadata; },
-          get lastUsage() { return a.lastUsage; },
-          refresh: () => new Promise((r) => setTimeout(r, 5)),
+          get metadata() { return snap?.metadata ?? null; },
+          get lastUsage() { return snap?.lastUsage ?? null; },
+          refresh: async () => {
+            if (a.refreshFails) throw new Error("refresh failed");
+            snap = { metadata: a.metadata, lastUsage: a.lastUsage };
+            await new Promise((r) => setTimeout(r, 5));
+          },
           setMetadata: async (patch: Record<string, unknown>) => { await new Promise((r) => setTimeout(r, 5)); a.metadata = { ...a.metadata, ...patch }; },
         };
       },
@@ -76,16 +82,25 @@ test("an agent run with --env ASDLC_ROLE is created with its role stored and in 
   assert.equal(result.config.modeId, "auto");
 });
 
-test("two turns of one agent ending close together both reach its token total", async () => {
+test("two turns of one agent ending close together each add their own tokens to the total", async () => {
   const [usage] = load()("agent.turn.after");
   const { paseo, agents } = fakePaseo();
-  agents.set("a1", { metadata: { "asdlc.role": "peer" }, lastUsage: { inputTokens: 100, outputTokens: 0 } });
   const agent = { id: "a1", metadata: { "asdlc.role": "peer" } };
-  await Promise.all([
-    usage({ agent, outcome: { kind: "completed" } }, { paseo }),
-    usage({ agent, outcome: { kind: "canceled", reason: "x" } }, { paseo }),
-  ]);
-  assert.deepEqual(agents.get("a1")!.metadata["asdlc.usage"], { tokens: 200, turns: 2 });
+  agents.set("a1", { metadata: { "asdlc.role": "peer" }, lastUsage: { inputTokens: 100 } });
+  const first = usage({ agent, outcome: { kind: "completed" } }, { paseo });
+  agents.get("a1")!.lastUsage = { inputTokens: 7 };
+  const second = usage({ agent, outcome: { kind: "canceled", reason: "x" } }, { paseo });
+  await Promise.all([first, second]);
+  const total = agents.get("a1")!.metadata["asdlc.usage"] as { tokens: number; turns: number };
+  assert.deepEqual([total.tokens, total.turns], [107, 2]);
+});
+
+test("a turn whose refresh fails writes nothing rather than overwriting the total with stale metadata", async () => {
+  const [usage] = load()("agent.turn.after");
+  const { paseo, agents } = fakePaseo();
+  agents.set("a1", { metadata: { "asdlc.role": "peer", "asdlc.usage": { tokens: 500, turns: 3 } }, lastUsage: { inputTokens: 1 }, refreshFails: true });
+  await usage({ agent: { id: "a1", metadata: { "asdlc.role": "peer" } }, outcome: { kind: "completed" } }, { paseo });
+  assert.deepEqual(agents.get("a1")!.metadata["asdlc.usage"], { tokens: 500, turns: 3 });
 });
 
 test("an agent with no asdlc role gets no usage written", async () => {

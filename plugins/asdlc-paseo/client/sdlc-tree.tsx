@@ -46,8 +46,8 @@ function useNow(): number {
 }
 
 // The context a running turn is using, which Paseo updates live only while a turn
-// runs, tagged with the turns counted so far (see displayTokens). The last reading is
-// kept after the turn ends, until the exact total replaces it.
+// runs, tagged with the turns counted so far and the time it was read. displayTokens
+// decides how long the last reading is shown after the turn ends.
 function useLiveContext(reference: AgentRef, running: boolean, turns: number): LiveContext | null {
   const paseo = usePaseo();
   const [live, setLive] = useState<LiveContext | null>(null);
@@ -57,7 +57,7 @@ function useLiveContext(reference: AgentRef, running: boolean, turns: number): L
     if (!running) return;
     const handle = paseo.agents.ref(reference);
     const take = (context: number | undefined) => {
-      if (context !== undefined) setLive({ context, baseTurns: turnsRef.current });
+      if (context !== undefined) setLive({ context, baseTurns: turnsRef.current, at: Date.now() });
     };
     const stop = handle.subscribe((update) => {
       if (update.kind === "upsert") take(update.agent.lastUsage?.contextWindowUsedTokens);
@@ -142,7 +142,7 @@ function AgentRow({ reference, depth, ...props }: Props & { reference: AgentRef;
   const primary = agent.role === "supervisor";
   const role = agent.role ?? "agent";
   const title = (agent.title ?? role).replace(/^(lead|peer|reviewer|uat-verifier):\s*/i, "");
-  const tokens = displayTokens(agent.usage, live);
+  const tokens = displayTokens(agent.usage, live, agent.clock.status === "running", now);
   const meta = [role, modelName(agent.model), primary ? null : "view"].filter(Boolean).join(" · ");
   return (
     <View>
