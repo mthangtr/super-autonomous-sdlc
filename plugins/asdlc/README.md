@@ -21,7 +21,7 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 
 ## UAT demo video, observer, lessons
 
-- `asdlc video start/act/shot/stop` drives a browser and builds `demo.mp4` with a red box (ffmpeg `drawbox`) around every element each action touches; `video start --external` + `video add --image --box` does the same from mobile or desktop screenshots. Requires ffmpeg and, for web, agent-browser.
+- `asdlc video start/act/shot/stop` drives a browser and builds `demo.mp4`, an edited walkthrough: title card, a cursor gliding to and clicking each element, crossfades, captions, and pacing set by each step's content rather than by how long the agent took; plus `demo.srt` and a `demo.md` transcript. `video start --external` + `video add --image --box` does the same from mobile or desktop screenshots. Requires ffmpeg; captions and cards are rendered with agent-browser (without it, captions go only to `demo.srt` and `demo.md`).
 - `asdlc observe [--judge]` reports protocol breaks from the record; the judge alerts only on confident gaps.
 - `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block; a repeated mistake becomes an encode decision (`asdlc:correct`).
 

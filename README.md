@@ -18,7 +18,7 @@ You state what you want and judge the result. Agents do everything in between.
 
 </div>
 
-**asdlc** is a Claude Code plugin that runs a whole software development lifecycle with a **Supervisor → Lead → Peer** agent hierarchy. The Supervisor interviews you until the requirement is clear and writes a spec with testable acceptance criteria. Leads plan and integrate, Peers build test-first in parallel git worktrees (whoever spawns an agent picks its model and effort for the work, nothing is fixed per role), and an independent UAT verifier drives the real product and records evidence, including a demo video with a red box on every action it took. A feature is done only when every acceptance criterion is verified at the delivered commit **and** you accept the demo.
+**asdlc** is a Claude Code plugin that runs a whole software development lifecycle with a **Supervisor → Lead → Peer** agent hierarchy. The Supervisor interviews you until the requirement is clear and writes a spec with testable acceptance criteria. Leads plan and integrate, Peers build test-first in parallel git worktrees (whoever spawns an agent picks its model and effort for the work, nothing is fixed per role), and an independent UAT verifier drives the real product and records evidence, including an edited how-to demo video: a cursor that moves to and clicks each control, captions explaining every step, and a step-by-step transcript. A feature is done only when every acceptance criterion is verified at the delivered commit **and** you accept the demo.
 
 A companion Paseo plugin, **asdlc-paseo**, runs each role as a visible Paseo agent so you can watch the whole tree work, and talk only to the Supervisor.
 
@@ -56,7 +56,7 @@ The repository is the system of record. Specs live in `docs/product/`, decisions
 - **Interview first.** A vague request gets rounds of numbered questions, each with a recommended answer, before any code.
 - **Testable specs.** Every user-visible behaviour becomes an `AC-<feature>-<n>` acceptance criterion that a UAT driver can execute.
 - **Parallel Peers.** Each implementer works in its own git worktree and branch, commits per task, and the Lead merges one brief at a time.
-- **UAT with a demo video.** Web, API, CLI, mobile and desktop adapters; for UIs, an ffmpeg-annotated step video with a red box around every element the verifier used.
+- **UAT with a demo video.** Web, API, CLI, mobile and desktop adapters; for UIs, an edited tutorial video (title card, gliding cursor with click, crossfades, captions, steady pacing independent of how long the agent took) plus `demo.srt` and a `demo.md` transcript.
 - **Protocol observer.** Code checks the record for broken rules (shared write scopes, out-of-scope handoffs, unanswered escalations, accepted work never merged); an optional LLM judge alerts only on confident gaps.
 - **Learning loop.** Rejected handoffs, failed UAT, escalations and G2 rejections become lessons in a managed `AGENTS.md` block, 12 per section. A mistake seen twice becomes a decision to encode it as a check (architecture, type, lint or test) instead of more prose.
 - **Playbooks and quality passes.** A Lead picks a playbook by the epic's kind (feature, bug-fix, refactoring, perf-issue, investigation, prototype) and names it in the plan; a bug fix is reproduced red before it is fixed. Before reporting, the Lead runs a comment pass that deletes narration and dead code.
@@ -185,4 +185,4 @@ cd plugins/asdlc-paseo && npm test && npm run typecheck
 The eval suite has 13 cases covering the interview, evidence integrity, epic scope, parallel worktrees, UAT for each adapter, the observer, the learning loop, the bug-fix playbook and the comment pass. Cases live in [`plugins/asdlc/evals`](plugins/asdlc/evals).
 
 > [!NOTE]
-> The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. Every adapter was also verified with a real headless run: parallel worktrees, web, API, desktop (an Electron app driven over CDP, red-boxed demo of each click) and mobile (Safari on an iOS simulator, steps opened by deep link: tap automation needs a tool such as idb or Appium on the machine).
+> The eval sandbox blocks browsers, listening sockets, simulators and `git worktree add`, so some cases there test that the agents report INCONCLUSIVE honestly. Every adapter was also verified with a real headless run: parallel worktrees, web, API, desktop (an Electron app driven over CDP, annotated demo of each click) and mobile (Safari on an iOS simulator, steps opened by deep link: tap automation needs a tool such as idb or Appium on the machine).

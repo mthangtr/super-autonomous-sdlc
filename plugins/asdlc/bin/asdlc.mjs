@@ -50,12 +50,12 @@ const HELP = `asdlc <command>
   accept <feature> --decision accept|reject --note <the human's words>   record G2
   andon on <reason> | off | status       stop or resume all spawning
   video start <name> <url>               start a recorded UAT browser session (agent-browser)
-  video act <name> <click|fill|type|select|check|hover|press> <selector> [text] --label "<what and why>"
-                                         do one action: red-box shot before, shot after
-  video shot <name> --label "<what you verify>"   capture the current screen as a step
+  video act <name> <click|fill|type|select|check|hover|press> <selector> [text] --label "<instruction to the viewer>" [--ac AC-F-n]
+                                         do one action: shot before, shot after
+  video shot <name> --label "You now see ..." [--ac AC-F-n]   capture the current screen as a step
   video start <name> --external          session fed by your own screenshots (mobile simulator, desktop app)
-  video add <name> --image <png> [--box x,y,w,h] --label <text>   add an external screenshot step
-  video stop <name>                      build demo.mp4 (red boxes on every action) + captions
+  video add <name> --image <png> [--box x,y,w,h] --label <text> [--ac AC-F-n]   add an external screenshot step
+  video stop <name>                      edit demo.mp4 (title card, captions, cursor, crossfades), demo.srt, demo.md
   observe [--judge] [--json]             protocol findings from the record (exit 4 on high findings)
   learn collect | mark                   failure signals since the last lesson pass / close the pass
   learn add --section S --lesson L --evidence E   add a lesson to AGENTS.md (12 per section)
@@ -257,6 +257,12 @@ switch (cmd) {
     const load = () => { if (!existsSync(sessionPath)) fail(`no video session ${name}; run video start first`); return JSON.parse(readFileSync(sessionPath, "utf8")); };
     const save = (s) => writeFileSync(sessionPath, JSON.stringify(s, null, 2));
     const shot = (file) => { ab("screenshot", join(vdir, file)); return join(vdir, file); };
+    // The caption is an instruction to the viewer; the AC id rides along for srt and transcript.
+    const caption = (fallback) => {
+      const raw = typeof f.label === "string" ? f.label : fallback;
+      const m = raw.match(/^(AC-[\w-]+-\d+)\s*[:\u2013-]\s*(.+)$/);
+      return { label: m ? m[2] : raw, ac: typeof f.ac === "string" ? f.ac : m ? m[1] : null };
+    };
     if (sub === "start" && f.external) {
       mkdirSync(vdir, { recursive: true });
       save({ name, external: true, viewportWidth: null, steps: [] });
@@ -273,23 +279,22 @@ switch (cmd) {
         if ([x, y, width, height].some(Number.isNaN)) fail("--box is x,y,w,h in image pixels");
         box = { x, y, width, height };
       }
-      const label = typeof f.label === "string" ? f.label : `step ${n}`;
-      s.steps.push(box ? { label, box, before: img, after: img, scale: 1 } : { label, after: img });
+      s.steps.push({ kind: "add", ...caption(`Step ${n}`), ...(box ? { box, before: img, scale: 1 } : {}), after: img });
       save(s);
-      out(`added step ${n}${box ? " with red box" : ""}`);
+      out(`added step ${n}${box ? " with a click on the box" : ""}`);
     } else if (sub === "start") {
       const url = f._[1];
       if (!url) fail("usage: video start <name> <url>");
       mkdirSync(vdir, { recursive: true });
       ab("record", "start", join(vdir, "raw.webm"), url);
       const viewportWidth = Number(ab("eval", "window.innerWidth").trim().split("\n").pop()) || null;
-      const s = { name, url, viewportWidth, steps: [{ label: `open ${url}`, after: shot("00-start.png") }] };
+      const s = { name, url, viewportWidth, steps: [{ kind: "open", label: `Open ${url} in your browser`, ac: null, after: shot("00-start.png") }] };
       save(s);
       out(`recording ${name}; viewport ${viewportWidth}px`);
     } else if (sub === "act") {
       const s = load();
       const [, action, selector, ...text] = f._;
-      if (!action || !selector) fail("usage: video act <name> <action> <selector> [text] --label <what and why>");
+      if (!action || !selector) fail("usage: video act <name> <action> <selector> [text] --label <instruction> [--ac AC-F-n]");
       const n = String(s.steps.length).padStart(2, "0");
       let box = null;
       if (action !== "press") {
@@ -300,14 +305,14 @@ switch (cmd) {
       try { output = ab(action, ...(action === "press" ? [selector] : [selector, ...text])); } catch (e) { ok = false; output = String(e.stderr || e.message); }
       try { ab("wait", "400"); } catch {}
       const after = shot(`${n}-after.png`);
-      s.steps.push({ label: typeof f.label === "string" ? f.label : `${action} ${selector} ${text.join(" ")}`.trim(), action, selector, box, before, after, ok, output: output.slice(0, 500) });
+      s.steps.push({ kind: "act", ...caption(`${action} ${selector} ${text.join(" ")}`.trim()), action, selector, text: action === "press" ? selector : text.join(" "), box, before, after, ok, output: output.slice(0, 500) });
       save(s);
-      out(`${ok ? "ok" : "FAILED"}: ${action} ${selector}${box ? "" : " (no box found: no red box for this step)"}`);
+      out(`${ok ? "ok" : "FAILED"}: ${action} ${selector}${box ? "" : " (no box found: no cursor move for this step)"}`);
       if (!ok) process.exit(1);
     } else if (sub === "shot") {
       const s = load();
       const n = String(s.steps.length).padStart(2, "0");
-      s.steps.push({ label: typeof f.label === "string" ? f.label : "check", after: shot(`${n}-check.png`) });
+      s.steps.push({ kind: "shot", ...caption("You now see the result"), after: shot(`${n}-check.png`) });
       save(s);
       out(`captured step ${n}`);
     } else if (sub === "stop") {
@@ -317,21 +322,10 @@ switch (cmd) {
         try { ab("close"); } catch {}
       }
       if (!s.steps.length) fail("no steps recorded");
-      const frames = [], captions = [];
-      let clock = 0;
-      const push = (image, duration, label) => { frames.push({ image, duration }); if (label) captions.push({ t: clock + 0.3, label }); clock += duration; };
-      for (const st of s.steps) {
-        if (st.before) {
-          const boxed = st.before.replace(/\.png$/, "-boxed.png");
-          video.annotateImage({ input: st.before, output: boxed, box: st.box, viewportWidth: s.viewportWidth, scale: st.scale });
-          push(boxed, 1.8, st.label);
-          push(st.after, 1.2);
-        } else push(st.after, 1.5, st.label);
-      }
-      const demo = join(vdir, "demo.mp4");
-      video.stepsToVideo({ frames, output: demo });
-      video.writeCaptions(join(vdir, "demo.srt"), captions, { before: 0.3, after: 1.2 });
-      out({ demo: relativeTo(demo), captions: relativeTo(join(vdir, "demo.srt")), raw: existsSync(join(vdir, "raw.webm")) ? relativeTo(join(vdir, "raw.webm")) : null, steps: s.steps.length });
+      const spec = join(dir, "docs/product", name, "spec.md");
+      const title = (existsSync(spec) && readFileSync(spec, "utf8").match(/^#\s+(.+)$/m)?.[1]) || name;
+      const r = video.makeTutorial({ steps: s.steps, dir: vdir, title, viewportWidth: s.viewportWidth, session: `asdlc-${name}-text` });
+      out({ demo: relativeTo(r.demo), captions: relativeTo(r.captions), transcript: relativeTo(r.transcript), raw: existsSync(join(vdir, "raw.webm")) ? relativeTo(join(vdir, "raw.webm")) : null, text: r.text, seconds: r.total, steps: r.timeline.map((t) => `${t.step}. ${t.start}s +${t.duration}s ${t.ac ? `[${t.ac}] ` : ""}${t.label}`) });
     } else fail("usage: video <start|act|shot|stop> <name> ...");
     break;
   }
