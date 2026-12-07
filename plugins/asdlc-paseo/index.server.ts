@@ -2,7 +2,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { PaseoApi } from "@getpaseo/client";
 import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
-import { launchRole } from "./server/launch";
+import { launchMode, launchRole } from "./server/launch";
 import { withSupervisorProfile } from "./shared/profile";
 import { addSupervisorProfile } from "./shared/rpc";
 import { pendingGates, readState } from "./server/gates";
@@ -31,7 +31,11 @@ export default function contribute(server: PluginServerContext) {
     if (!profileChecked) await ensureProfile(paseo).catch((e) => console.log(`[asdlc] could not add the profile: ${e}`));
     const role = asRole(launchRole(request.env, request.config.systemPrompt));
     if (!role) return;
-    return { ...request, metadata: { ...request.metadata, [ROLE_KEY]: role } };
+    return {
+      ...request,
+      config: { ...request.config, modeId: launchMode(role, request.config.modeId) },
+      metadata: { ...request.metadata, [ROLE_KEY]: role },
+    };
   });
 
   // Every launch of an asdlc agent carries its role, its id and the runtime name,

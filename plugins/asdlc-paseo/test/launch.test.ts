@@ -31,3 +31,11 @@ test("the RPC name is one Paseo accepts (it refuses to load the plugin otherwise
   const { addSupervisorProfile } = await import("../shared/rpc.ts");
   assert.match(addSupervisorProfile.name, /^[a-z][a-z0-9._-]*$/);
 });
+
+test("asdlc agents default to Auto mode; a mode the human picked is kept", async () => {
+  const { launchMode } = await import("../server/launch.ts");
+  assert.equal(launchMode("lead", undefined), "auto");
+  assert.equal(launchMode("peer", "default"), "auto");
+  assert.equal(launchMode("supervisor", "plan"), "plan");
+  assert.equal(launchMode(null, undefined), undefined, "ordinary chats are left alone");
+});
