@@ -55,7 +55,7 @@ export function SdlcTree(props: Props) {
     <ScrollView style={{ backgroundColor: theme.colors.surface0 }}>
       {supervisors.length === 0 ? (
         <Text style={{ color: theme.colors.foregroundMuted, padding: 12 }}>
-          No asdlc Supervisor yet. Start one with: paseo run --label asdlc.role=supervisor --env ASDLC_ROLE=supervisor "&lt;your request&gt;"
+          No asdlc Supervisor yet. In a terminal inside your project folder, run: paseo run --provider claude --title "Supervisor" --label asdlc.role=supervisor --env ASDLC_ROLE=supervisor "&lt;your request&gt;". It appears here; open it and talk only to it.
         </Text>
       ) : (
         supervisors.map((s) => <AgentRow key={s.key} reference={s} depth={0} {...props} />)
