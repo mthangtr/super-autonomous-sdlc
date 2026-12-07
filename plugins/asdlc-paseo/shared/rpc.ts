@@ -6,3 +6,9 @@ export const addSupervisorProfile = defineRpc({
   input: z.object({}),
   output: z.object({ added: z.boolean() }),
 });
+
+export const featurePhases = defineRpc({
+  name: "asdlc.feature-phases",
+  input: z.object({ cwd: z.string() }),
+  output: z.object({ features: z.array(z.object({ name: z.string(), phase: z.string() })) }),
+});

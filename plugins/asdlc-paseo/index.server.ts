@@ -4,7 +4,7 @@ import { ROLE_KEY, ROLE_SKILL, asRole } from "./shared/roles";
 import { permissionDecision } from "./server/policy";
 import { launchMode, launchRole } from "./server/launch";
 import { withSupervisorProfile } from "./shared/profile";
-import { addSupervisorProfile } from "./shared/rpc";
+import { addSupervisorProfile, featurePhases } from "./shared/rpc";
 import { pendingGates, readState } from "./server/gates";
 import { observerAlert, runObserver } from "./server/observer";
 
@@ -79,6 +79,12 @@ export default function contribute(server: PluginServerContext) {
   });
 
   server.handle(addSupervisorProfile, async (_input, { paseo }) => ({ added: await ensureProfile(paseo) }));
+
+  // The sidebar shows each Supervisor's features and their phase.
+  server.handle(featurePhases, async ({ cwd }) => {
+    const state = (await readState(cwd)) as { features?: Record<string, { phase?: string }> } | null;
+    return { features: Object.entries(state?.features ?? {}).map(([name, f]) => ({ name, phase: f.phase ?? "unknown" })) };
+  });
 
   return () => {};
 }
