@@ -79,7 +79,7 @@ claude plugin install asdlc@super-autonomous-sdlc
 
 ### Build something
 
-1. Initialize the repo you want built: open Claude Code in it and ask *"run `asdlc init`"* (the plugin puts `asdlc` on Claude's shell PATH). This runs `git init` if needed, creates `.asdlc/` and the `docs/` layout, adds a managed block to `AGENTS.md`, and commits `asdlc: init`.
+1. Initialize the repo you want built: open Claude Code in it and ask *"run `asdlc init`"* (the plugin puts `asdlc` on Claude's shell PATH). This runs `git init` if needed, creates `.asdlc/` and the `docs/` layout, adds a managed block to `AGENTS.md` with the rules every agent follows (source of truth, root-cause fixes, tests never weakened, commit messages that record why, what needs the human's approval), and commits `asdlc: init`. Rerunning `asdlc init` upgrades that block in place.
 
 2. Tell Claude what you want, for example *"I want a small web app to track my daily habits."* Your session is the Supervisor: answer its questions, approve the spec at G1, and accept or reject the demo at G2.
 

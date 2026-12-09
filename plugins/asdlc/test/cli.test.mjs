@@ -37,6 +37,19 @@ test("full happy path: init → spec → UAT evidence → G2 accept → delivere
   assert.equal(stop.stdout.trim(), "", "delivered with full proof: stop allowed");
 });
 
+
+test("init gives every project the shared rules once, and re-init upgrades them in place", () => {
+  const p = project();
+  writeFileSync(join(p.dir, "AGENTS.md"), "# Project\n\nhand-written notes\n");
+  assert.equal(p.run(["init"]).status, 0);
+  assert.equal(p.run(["init"]).status, 0);
+  const t = readFileSync(join(p.dir, "AGENTS.md"), "utf8");
+  assert.ok(t.startsWith("# Project\n\nhand-written notes\n"), "the project's own notes stay");
+  assert.equal(t.split("ASDLC:BEGIN").length, 2, "one managed block, not one per init");
+  assert.match(t, /Commit history is the system of record/);
+  assert.match(t, /Never delete, weaken or skip a test/);
+});
+
 test("hook stop emits a block decision Claude Code understands", () => {
   const p = project();
   p.run(["init"]);
