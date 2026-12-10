@@ -10,6 +10,7 @@ import { lessonSections } from "./learn.mjs";
 export const CODE_TRIGGERS = ["onboard-repository", "recall", "ketchup", "ketchup-video", "no-prose", "maintain-formal-verification-skill"];
 
 const NOT_PROJECT = [/^docs\//, /^\.asdlc\//, /^\.claude\//, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^\.gitignore$/];
+export const isRecordPath = (f) => NOT_PROJECT.some((re) => re.test(f));
 const NO_PROSE_AT = 10;
 const VIDEO_COMMITS = 20;
 
@@ -34,7 +35,7 @@ function formalCovers(dir) {
     const p = join(base, n, "SKILL.md");
     if (!existsSync(p)) return [];
     const m = /^covers:\s*(\[.*\])\s*$/m.exec(readFileSync(p, "utf8").split(/^---\s*$/m)[1] ?? "");
-    try { return m ? [{ skill: n, covers: JSON.parse(m[1]) }] : []; } catch { return []; }
+    try { const c = m ? JSON.parse(m[1]) : []; const globs = Array.isArray(c) ? c.filter((g) => typeof g === "string") : []; return globs.length ? [{ skill: n, covers: globs }] : []; } catch { return []; }
   });
 }
 
@@ -45,13 +46,13 @@ export function computeTriggers(projectDir, { role } = {}) {
   const out = [];
   const add = (skill, r, reason) => { if (!role || role === r) out.push({ skill, role: r, reason }); };
 
-  const own = lines(git(dir, "ls-files")).filter((f) => !NOT_PROJECT.some((re) => re.test(f)));
+  const own = lines(git(dir, "ls-files")).filter((f) => !isRecordPath(f));
   if (own.length && !state.onboarded) add("onboard-repository", "supervisor", `the repo has ${own.length} tracked file(s) outside docs/ and has not been onboarded; onboard before the first grill, then run asdlc onboard mark`);
 
   const inFlight = features.filter(([, s]) => !["grill", "delivered"].includes(s.phase));
   if (inFlight.length) add("recall", "supervisor", `work in flight: ${inFlight.map(([f, s]) => `${f} (${s.phase})`).join(", ")}; rebuild the current state before acting`);
 
-  const since = features.filter(([, s]) => s.human_at && productCommits(dir, `--since=${s.human_at}`).length);
+  const since = features.filter(([, s]) => s.phase !== "delivered" && (s.human_sha ? productCommits(dir, `${s.human_sha}..HEAD`).length : false));
   if (since.length) add("ketchup", "supervisor", `product commits since the human last answered on ${since.map(([f]) => f).join(", ")}`);
 
   const briefs = epicBriefs(dir);
@@ -68,7 +69,9 @@ export function computeTriggers(projectDir, { role } = {}) {
   const covers = formalCovers(dir);
   if (covers.length) {
     const byEpic = new Map();
-    for (const b of briefs) if (b.brief.base_sha) byEpic.set(b.epic, [...(byEpic.get(b.epic) ?? []), b.brief.base_sha]);
+    const featureOf = new Map(briefs.filter((b) => b.file === "epic.brief.json").map((b) => [b.epic, b.brief.feature]));
+    const inFlight = (epic) => (state.features ?? {})[featureOf.get(epic)]?.phase === "build";
+    for (const b of briefs) if (b.brief.base_sha && inFlight(b.epic)) byEpic.set(b.epic, [...(byEpic.get(b.epic) ?? []), b.brief.base_sha]);
     for (const [epic, bases] of byEpic) {
       const changed = new Set(bases.flatMap((sha) => lines(git(dir, "diff", "--name-only", sha, "HEAD"))));
       for (const c of covers) {

@@ -289,11 +289,10 @@ def validate_capsule(
     require_relative_path(producer["path"], "producer_skill.path")
     require_sha(producer["sha256"], "producer_skill.sha256")
     if schema == SCHEMA_V2:
-        producer_blob = git_blob(
-            repository,
-            tested["revision"],
-            producer["path"],
-            "producer_skill",
+        producer_blob = (
+            (Path(__file__).resolve().parents[3] / producer["path"][len("plugin:"):]).read_bytes()
+            if producer["path"].startswith("plugin:")
+            else git_blob(repository, tested["revision"], producer["path"], "producer_skill")
         )
         require(
             sha256_bytes(producer_blob) == producer["sha256"],
@@ -562,7 +561,7 @@ def self_test() -> None:
     capsule = {
         "schema": SCHEMA_V1,
         "tested_repository": {"root": "/tmp/repo", "revision": revision, "branch": "test"},
-        "producer_skill": {"path": ".agents/skills/onboard-repository/SKILL.md", "sha256": zeros},
+        "producer_skill": {"path": "skills/onboard-repository/SKILL.md", "sha256": zeros},
         "boundary": [
             {"id": "B1", "kind": "git", "initial_evidence_sha256": zeros, "final_evidence_sha256": zeros, "result": "Pass", "notes": []},
             {"id": "B2", "kind": "ignored_or_managed", "initial_evidence_sha256": ones, "final_evidence_sha256": ones, "result": "Pass", "notes": []},

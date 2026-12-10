@@ -53,13 +53,13 @@ test("recall: quiet when every feature is new or delivered", () => {
 
 test("ketchup: fires when product commits landed after the human last answered", () => {
   const { d, state, commit } = repo();
-  state({ features: { a: { phase: "build", human_at: "2000-01-01T00:00:00Z" } } });
+  state({ features: { a: { phase: "build", human_at: "2000-01-01T00:00:00Z", human_sha: execFileSync("git", ["rev-parse", "HEAD"], { cwd: d }).toString().trim() } } });
   commit("src/x.js", "1");
   assert.ok(fired(d, "ketchup"));
 });
 test("ketchup: quiet when only the record changed since the human answered", () => {
   const { d, state, commit } = repo();
-  state({ features: { a: { phase: "build", human_at: "2000-01-01T00:00:00Z" } } });
+  state({ features: { a: { phase: "build", human_at: "2000-01-01T00:00:00Z", human_sha: execFileSync("git", ["rev-parse", "HEAD"], { cwd: d }).toString().trim() } } });
   commit("docs/plans/active/a.md", "plan");
   assert.ok(!fired(d, "ketchup"));
 });
@@ -91,7 +91,8 @@ test("no-prose: quiet below 10 lines", () => {
 });
 
 test("maintain-formal-verification-skill: fires for the Lead when the epic's diff touches covered code", () => {
-  const { d, put, commit, git } = repo();
+  const { d, put, commit, git, state } = repo();
+  state({ features: { a: { phase: "build" } } });
   put(".claude/skills/verify-formal-queue/SKILL.md", '---\nname: verify-formal-queue\ndescription: "Use when …"\ncovers: ["src/queue/**"]\n---\n# q\n');
   const base = commit("docs/x.md", "x");
   put("docs/handoffs/e1/epic.brief.json", JSON.stringify({ id: "epic", epic: "e1", feature: "a" }));
@@ -110,4 +111,40 @@ test("maintain-formal-verification-skill: quiet when the diff misses covered cod
   put("docs/handoffs/e1/B-1.brief.json", JSON.stringify({ id: "B-1", epic: "e1", base_sha: base, write_scope: ["src/**"] }));
   commit("src/ui/button.js", "1");
   assert.ok(!fired(d, "maintain-formal-verification-skill", { role: "lead" }));
+});
+
+test("onboard-repository: a repo that was empty at init never asks to be onboarded later", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const CLI = join(dirname(fileURLToPath(import.meta.url)), "../bin/asdlc.mjs");
+  const d = mkdtempSync(join(tmpdir(), "green-"));
+  execFileSync("git", ["init", "-q"], { cwd: d });
+  spawnSync("node", [CLI, "init"], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "" } });
+  writeFileSync(join(d, "app.js"), "1");
+  execFileSync("git", ["add", "-A"], { cwd: d }); execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first feature"], { cwd: d });
+  assert.ok(!fired(d, "onboard-repository"));
+});
+
+test("ketchup: quiet right after G1 in the same second, and for delivered features", () => {
+  const { d, git, state, commit } = repo();
+  commit("docs/product/a/spec.md", "spec");
+  state({ features: { a: { phase: "spec-approved", human_at: new Date().toISOString(), human_sha: git("rev-parse", "HEAD") } } });
+  assert.ok(!fired(d, "ketchup"), "nothing landed since the answer");
+  commit("src/x.js", "1");
+  assert.ok(fired(d, "ketchup"));
+  state({ features: { a: { phase: "delivered", human_at: "2000-01-01T00:00:00Z", human_sha: git("rev-parse", "HEAD~1") } } });
+  assert.ok(!fired(d, "ketchup"), "a delivered feature has nothing to catch up on");
+});
+
+test("maintain-formal-verification-skill: only for epics still in flight; bad covers never crash", () => {
+  const { d, put, commit, state } = repo();
+  put(".claude/skills/verify-formal-q/SKILL.md", '---\nname: verify-formal-q\ncovers: ["src/q/**", 1]\n---\n');
+  const base = commit("docs/x.md", "x");
+  put("docs/handoffs/e1/epic.brief.json", JSON.stringify({ id: "epic", epic: "e1", feature: "a" }));
+  put("docs/handoffs/e1/B-1.brief.json", JSON.stringify({ id: "B-1", epic: "e1", base_sha: base, write_scope: ["src/**"] }));
+  commit("src/q/retry.js", "1");
+  state({ features: { a: { phase: "build" } } });
+  assert.ok(fired(d, "maintain-formal-verification-skill", { role: "lead" }));
+  state({ features: { a: { phase: "delivered" } } });
+  assert.ok(!fired(d, "maintain-formal-verification-skill", { role: "lead" }), "a delivered feature's epic is done");
 });

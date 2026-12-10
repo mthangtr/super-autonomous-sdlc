@@ -28,7 +28,7 @@ including one final LF:
     "branch": "branch-name"
   },
   "producer_skill": {
-    "path": ".agents/skills/onboard-repository/SKILL.md",
+    "path": "plugin:skills/onboard-repository/SKILL.md",
     "sha256": "64 lowercase hexadecimal characters"
   },
   "boundary": [

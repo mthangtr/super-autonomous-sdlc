@@ -123,7 +123,7 @@ partial replacement as though it were a complete file.
     "branch": "branch-name"
   },
   "producer_skill": {
-    "path": ".agents/skills/onboard-repository/SKILL.md",
+    "path": "plugin:skills/onboard-repository/SKILL.md",
     "sha256": "SHA-256 of the complete pinned skill blob"
   },
   "boundary": [

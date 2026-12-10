@@ -60,6 +60,18 @@ def require_relative_path(value: Any, context: str) -> None:
     require(".." not in candidate.parts, f"{context}: path must not traverse parents")
 
 
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+
+
+def plugin_or_repo_blob(read_repo_blob):
+    """Read 'plugin:<path>' from the asdlc plugin on disk, anything else from the repo."""
+    def read(revision: str, path: str) -> bytes:
+        if path.startswith("plugin:"):
+            return (PLUGIN_ROOT / path[len("plugin:"):]).read_bytes()
+        return read_repo_blob(revision, path)
+    return read
+
 def git_blob_reader(repository: Path) -> Callable[[str, str], bytes]:
     def read_blob(revision: str, path: str) -> bytes:
         result = subprocess.run(
@@ -287,7 +299,7 @@ def self_test() -> None:
     revision = "a" * 40
     zeros = "0" * 64
     blobs = {
-        (revision, ".agents/skills/onboard-repository/SKILL.md"): b"skill\n",
+        (revision, "skills/onboard-repository/SKILL.md"): b"skill\n",
         (revision, "docs/source.md"): b"authority\nsecond\n",
         (revision, "docs/test.md"): b"old\n",
     }
@@ -331,7 +343,7 @@ def self_test() -> None:
         root="/tmp/repository",
         revision=revision,
         branch="test",
-        producer_skill_path=".agents/skills/onboard-repository/SKILL.md",
+        producer_skill_path="skills/onboard-repository/SKILL.md",
         read_blob=read_blob,
     )
     header = f"<!-- ONBOARDING_EVIDENCE_BUNDLE_V2:BEGIN sha256={digest} -->\n"
@@ -349,7 +361,7 @@ def main() -> int:
     parser.add_argument("--branch")
     parser.add_argument(
         "--producer-skill-path",
-        default=".agents/skills/onboard-repository/SKILL.md",
+        default="plugin:skills/onboard-repository/SKILL.md",
     )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -380,7 +392,7 @@ def main() -> int:
             revision=args.revision,
             branch=args.branch,
             producer_skill_path=args.producer_skill_path,
-            read_blob=git_blob_reader(repository),
+            read_blob=plugin_or_repo_blob(git_blob_reader(repository)),
         )
         sys.stdout.write(bundle)
         return 0

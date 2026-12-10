@@ -110,7 +110,7 @@ marked diff hunks in the completed assistant message. After authenticating the
 raw transcript, run:
 
 ```text
-python3 .agents/skills/audit-onboarding-proposal/scripts/validate_evidence_capsule.py --transcript <raw-session.jsonl> --expected-transcript-sha256 <sha256> --repository <tested-worktree>
+python3 <this skill's folder>/scripts/validate_evidence_capsule.py --transcript <raw-session.jsonl> --expected-transcript-sha256 <sha256> --repository <tested-worktree>
 ```
 
 The validator is read-only. It verifies capsule structure, referential

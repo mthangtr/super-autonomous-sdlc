@@ -9,7 +9,7 @@ import * as core from "../lib/core.mjs";
 import * as video from "../lib/video.mjs";
 import { observe, judgeFindings } from "../lib/observe.mjs";
 import * as learn from "../lib/learn.mjs";
-import { computeTriggers } from "../lib/triggers.mjs";
+import { computeTriggers, isRecordPath } from "../lib/triggers.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const cwdDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -90,7 +90,11 @@ switch (cmd) {
     mkdirSync(join(dir, ".asdlc/runtime"), { recursive: true });
     for (const d of ["docs/product", "docs/decisions", "docs/plans/active", "docs/plans/completed", "docs/handoffs", "docs/uat"])
       mkdirSync(join(dir, d), { recursive: true });
-    if (!core.isActive(dir)) core.writeState(dir, { version: 1, features: {} });
+    if (!core.isActive(dir)) {
+      // A repo with no code of its own yet has nothing to onboard, now or later.
+      const own = g("ls-files").split("\n").filter((f) => f && !isRecordPath(f));
+      core.writeState(dir, { version: 1, features: {}, ...(own.length ? {} : { onboarded: new Date().toISOString() }) });
+    }
     // The record layout (map, workflow, templates); a file the project already has wins.
     const record = join(ROOT, "templates/record");
     const installed = [];
@@ -259,7 +263,7 @@ switch (cmd) {
     const s = core.readState(dir);
     s.features ??= {};
     const now = new Date().toISOString();
-    s.features[feature] = { ...(s.features[feature] ?? {}), phase, updated_at: now, ...(phase === "spec-approved" ? { g1_sha: core.codeSha(dir), human_at: now } : {}) };
+    s.features[feature] = { ...(s.features[feature] ?? {}), phase, updated_at: now, ...(phase === "spec-approved" ? { g1_sha: core.codeSha(dir), human_at: now, human_sha: core.headSha(dir) } : {}) };
     core.writeState(dir, s);
     core.commitRecord(dir, [".asdlc/state.json"], `asdlc: ${feature} → ${phase}`);
     out(`${feature} → ${phase}`);
@@ -281,7 +285,7 @@ switch (cmd) {
     // commit would make every agent's stop gate report incomplete UAT.
     const s = core.readState(dir);
     s.features ??= {};
-    s.features[feature] = { ...(s.features[feature] ?? {}), human_at: now, updated_at: now, ...(f.decision === "reject" ? { phase: "build" } : {}) };
+    s.features[feature] = { ...(s.features[feature] ?? {}), human_at: now, human_sha: core.headSha(dir), updated_at: now, ...(f.decision === "reject" ? { phase: "build" } : {}) };
     core.writeState(dir, s);
     core.commitRecord(dir, [p, ".asdlc/state.json"], `asdlc: G2 ${f.decision} ${feature}`);
     out(p);

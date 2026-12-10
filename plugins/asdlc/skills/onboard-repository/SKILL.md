@@ -253,7 +253,7 @@ complete bytes to the bundled renderer:
 
 ```text
 <non-materializing command that prints the complete after image> |
-  python3 .agents/skills/onboard-repository/scripts/render_patch.py \
+  python3 <this skill's folder>/scripts/render_patch.py \
     --repository <tested-root> \
     --revision <full-tested-revision> \
     --destination <repository-relative-path> \
@@ -352,7 +352,7 @@ There are no patch IDs or edits to approve in this outcome.
 
 ```text
 <non-materializing command that prints the JSON spec> |
-  python3 .agents/skills/onboard-repository/scripts/emit_evidence_bundle.py \
+  python3 <this skill's folder>/scripts/emit_evidence_bundle.py \
     --repository <tested-root> \
     --revision <full-tested-revision> \
     --branch <tested-branch>
@@ -409,7 +409,7 @@ the prose gate rather than silently upgrading them.
 When the sibling audit skill is installed, its read-only validator is:
 
 ```text
-python3 .agents/skills/audit-onboarding-proposal/scripts/validate_evidence_capsule.py --transcript <raw-session.jsonl> --expected-transcript-sha256 <sha256> --repository <tested-worktree>
+python3 <this skill's folder>/../audit-onboarding-proposal/scripts/validate_evidence_capsule.py --transcript <raw-session.jsonl> --expected-transcript-sha256 <sha256> --repository <tested-worktree>
 ```
 
 The validator can run only after the transcript exists. For new runs it
