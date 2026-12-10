@@ -5,7 +5,7 @@
     {
       "name": "asdlc",
       "source": "./plugins/asdlc",
-      "description": "Autonomous SDLC: Supervisor, Lead and Peer agents; the repo as the system of record; UAT evidence as the definition of done."
+      "description": "Autonomous SDLC on a full fork of pstack and repository-harness, orchestrated as Supervisor, Lead and Peer agents; the repo as the system of record; UAT evidence as the definition of done."
     }
   ]
 }

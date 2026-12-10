@@ -7,7 +7,7 @@ Autonomous SDLC for Claude Code. You state what you want and judge the result; a
 - An independent **UAT verifier** drives the running product through every acceptance criterion and records evidence bound to the commit SHA.
 - You watch the UAT demo and accept or reject it (gate G2). A feature is done only then.
 
-The repo is the system of record: specs in `docs/product/`, decisions in `docs/decisions/`, plans in `docs/plans/`, briefs and handoffs in `docs/handoffs/`, evidence in `docs/uat/`.
+The repo is the system of record, laid out by repository-harness: `asdlc init` installs its map (`docs/README.md`), workflow and templates. Specs in `docs/product/`, decisions in `docs/decisions/`, plans in `docs/plans/`, briefs and handoffs in `docs/handoffs/`, evidence in `docs/uat/`.
 
 ## Use
 
@@ -25,9 +25,13 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 - `asdlc observe [--judge]` reports protocol breaks from the record; the judge alerts only on confident gaps.
 - `asdlc learn` turns failure signals into lessons in a managed AGENTS.md block; a repeated mistake becomes an encode decision (`asdlc:correct`).
 
-## Playbooks and quality skills
+## How the work is run (SLP on pstack)
 
-A Lead reads one playbook per epic from `skills/lead/playbooks/` and names it in its plan, then runs `asdlc:no-comments` (the `comment-sicko` agent) on the epic diff before reporting. Peers use `asdlc:how`/`asdlc:why` before changing unfamiliar code and `asdlc:typescript-best-practices` on `.ts` files; the Supervisor runs `asdlc:unslop` on what you read.
+- **Supervisor** (your main session) holds your intent: grilling, the spec, G1, UAT, G2. It is the only agent that talks to you.
+- **Lead** (one per epic) runs `poteto-mode`, forked from pstack: it matches the epic to one of 22 playbooks (`skills/poteto-mode/playbooks/`), keeps the epic's plan in `docs/plans/active/<epic>.md` (the repository-harness exec-plan template) as the shared state, briefs Peers, reruns their evidence, merges, then runs `interrogate` and `no-comments` on the epic diff.
+- **Peers** own one brief's write scope each. `skills/poteto-mode/worker.md` is their contract: stay in scope, challenge a premise only with evidence, hand off a report that stands alone.
+- Situational pstack skills (swarm, arena, figure-it-out, show-me-your-work, the 24 principles, how, why, tdd, …) are used by those roles as their steps need them. `skills/poteto-mode/references/runtime.md` maps pstack's Cursor names to Claude Code and Paseo.
+- Kept but not used, because they need Cursor: `make-bot-ui` (Automations), `poteto-help` (describes Cursor setup), and the `create-skill` step of `automate-me`.
 
 ## Runtimes
 

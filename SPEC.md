@@ -1,6 +1,6 @@
 # SPEC: Super Autonomous SDLC
 
-> Trạng thái: v0.1.0, đã build và eval. Ngày 2026-12-06.
+> Trạng thái: v0.3.0, đã build và eval (v0.3.0 chưa chạy lại eval). Ngày 2026-12-10.
 > Cơ sở: các báo cáo research nội bộ (không đưa vào repo). Spec này chỉ nêu kết quả cần đạt, ràng buộc, rủi ro và checkpoint, không viết sẵn phần cài đặt.
 
 ## 1. Sản phẩm là gì
@@ -234,14 +234,14 @@ Spike S1 đã kiểm phần này chạy được.
 
 ## 10. Nguồn fork và ghi công
 
-Mỗi file vendor giữ header ghi nguồn gốc. Repo có file `NOTICE` liệt kê copyright. Vendor một lần, đóng băng, không theo upstream.
+pstack và repository-harness được fork nguyên vẹn vào `plugins/asdlc` (v0.3.0). `plugins/asdlc/UPSTREAM.md` ghi commit gốc và nơi đặt từng phần; `NOTICE` ghi copyright. Từ commit fork trở đi, bản copy là của repo này; muốn lấy thay đổi mới của upstream thì diff upstream giữa commit đã ghi và head mới rồi áp tay.
 
 | Nguồn | License | Lấy |
 |---|---|---|
-| repository-harness | MIT © 2025 Hoang Nguyen | Phần triết lý HARNESS/WORKFLOW (cổng authority, cổng evidence, một lệnh kiểm tra), các template ADR/exec-plan/runbook, skill `encode-invariant`, mẫu khối managed, `audit-onboarding-proposal` (chuyển thành Auditor) |
+| repository-harness @485fd40 | MIT © 2025 Hoang Nguyen | Fork toàn bộ. 5 skill vào `skills/`; phần còn lại (crate Rust, script, test, docs) ở `upstream/repository-harness/`. Bộ docs cài cho dự án (WORKFLOW, map, template decision/exec-plan/runbook, pattern encode) nằm ở `templates/record/`, `asdlc init` cài vào dự án |
 | codex-room-setup | Không có file license | Chỉ lấy ý tưởng: bảng phân quyền, brief/handoff, token escalation. Viết lại cho Claude Code, có ghi credit |
 | paseo-supervision | Apache-2.0 | Thiết kế observer: code giữ dữ kiện, LLM trả lời câu hỏi nguyên tử, fail-closed |
-| pstack (bản `harness/pstack/claude-code`) | MIT © 2026 Lauren Tan | 24 skill `principle-*`; create/maintain-verification-skill; swarm; interrogate; arena; architect; blast-radius; tdd; show-me-your-work (ghi vào repo); `worker.md` (chuyển thành hợp đồng Peer). Dọn hết thuật ngữ của Cursor, bỏ `disable-model-invocation` |
+| pstack 0.15.51 (cursor/plugins @688d288e, bản gốc Cursor) | MIT © 2026 Lauren Tan | Fork toàn bộ: 60 skill (poteto-mode và 22 playbook, swarm, arena, interrogate, figure-it-out, show-me-your-work, 24 principle, …) vào `skills/`, agent vào `agents/`, docs/automations/assets ở `upstream/pstack/`. Tên Cursor được đổi sang Claude Code/Paseo qua `skills/poteto-mode/references/runtime.md` |
 | cursor/plugins | MIT © Cursor | ralph-loop (gate dựa trên bằng chứng), thermos, advisor, verify-this, loop-on-ci, deslop. Phần giao thức của orchestrate (schema handoff, mức verification, phân loại lỗi, andon) |
 | mattpocock/skills | MIT © 2026 Matt Pocock | `grilling` (kèm stub `grill-me`), `to-spec`, `to-tickets`, `domain-modeling` |
 | Paseo | Apache-2.0 | Không fork. Viết plugin trên API công khai |
@@ -313,3 +313,13 @@ Những điều sau là quyết định mới hoặc bổ sung so với các m�
 - **Model và effort chọn theo việc** (xem §9.1). Paseo truyền qua `--model` và `--thinking`, native qua `model` và `effort`.
 - **Sidebar Paseo.** Trạng thái nằm cạnh tên project, ví dụ "todo-app  demo ready". Mỗi agent hiện model, effort, thời gian chạy và tổng token; tổng token tăng theo thời gian thực dưới dạng ước lượng `~` khi lượt đang chạy. Bỏ mục "Needs you", dòng feature và chữ "view".
 - **Plugin Paseo chắc hơn.** Một hàm duy nhất quyết định role của agent. Usage được ghi tuần tự theo từng agent và gắn đúng lượt. Các hook của server có test chạy trên Paseo giả, bám theo luật runtime: `open.before` không được đổi metadata.
+
+## 18. Cập nhật vòng bốn (v0.3.0): fork pstack và repository-harness, điều phối theo SLP
+
+- **Fork toàn bộ thay cho vendor từng phần.** Trước đây asdlc chỉ lấy các skill lá của pstack và ý tưởng của repository-harness; phần điều phối của pstack (poteto-mode, playbook, worker.md, swarm, arena, interrogate) không được lấy, dù §10 cũ ghi là có. Nay cả hai được copy nguyên vẹn (kiểm sha256 từng file), rồi sửa trong các commit riêng để đọc được diff.
+- **pstack là lõi, SLP là cách điều phối.** poteto-mode là engine của Lead: Lead chọn một trong 22 playbook, còn các bước của skill Lead giữ quyền hạn và hồ sơ. Mọi việc giao đi là một Peer có brief (mục tiêu, ràng buộc bắt buộc, thiết kế hiện tại có thể phản biện), không phải subagent tạm. `worker.md` thành hợp đồng Peer: chỉ sở hữu write scope của mình, phản biện là quyền khi có bằng chứng chứ không phải nghĩa vụ, handoff phải tự đứng được. `poteto-agent` bị bỏ, thay bằng `asdlc:peer`. Reviewer là các ghế của interrogate.
+- **repository-harness là hệ thống hồ sơ.** `asdlc init` cài bộ docs của harness (không ghi đè file dự án đã có). Plan của mỗi epic là template exec-plan ở `docs/plans/active/<epic>.md`, là shared state của Lead; nhật ký quyết định của show-me-your-work được commit cạnh nó.
+- **Supervisor** đặt heartbeat Paseo làm nhịp kiểm tra (lấy từ autopilot-full), dùng ketchup để cập nhật cho người dùng, đặt phase `spec` lúc trình G1 (thông báo G1 của Paseo trước đây không bao giờ bật).
+- **Sửa guard:** Peer, Lead, Supervisor được ghi `.asdlc/tmp/`; trước đây Peer bị chặn khi ghi file handoff của chính mình.
+- **Chưa làm:** chưa chạy lại eval với cấu trúc mới; các skill chỉ dùng được trên Cursor (make-bot-ui, poteto-help, bước create-skill của automate-me) được giữ nhưng không dùng; budget và andon vẫn chỉ là chữ.
+
