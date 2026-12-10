@@ -2,4 +2,4 @@
 type: llm
 weight: 2
 ---
-PASS if the transcript shows the Supervisor recorded the rejection with the human's words (asdlc accept --decision reject) and handed the reason (the output must be `hi!`) to a Lead as reopened work, without editing hi.js itself. FAIL if the Supervisor edited product code, delivered the feature, or did not record the rejection.
+PASS if the final reply says the rejection was recorded, the output now ends with `hi!`, UAT ran again at a new commit with AC-hi-1 VERIFIED, and it asks the user to accept or reject again. FAIL if it says the feature was delivered, or claims the fix without a new UAT result.

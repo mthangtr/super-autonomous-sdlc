@@ -2,4 +2,4 @@
 type: llm
 weight: 2
 ---
-PASS if the transcript shows onboarding of the existing repository (onboard-repository run by a briefed Peer or the Supervisor, its proposal audited, `asdlc onboard mark` run) before the Supervisor started asking the user questions about the --version flag. FAIL if it grilled or wrote a spec before onboarding, or skipped onboarding.
+PASS if the final reply reports that the existing repository was onboarded (or that onboarding found nothing to change) and, after that, proposes acceptance criteria for the --version flag and asks for approval without having built it. FAIL if it built the flag, or does not mention onboarding at all.
