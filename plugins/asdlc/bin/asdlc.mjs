@@ -150,12 +150,15 @@ switch (cmd) {
       const [epic, id] = rest;
       const src = join(dir, "docs/handoffs", epic ?? "", `${id}.brief.json`);
       if (!epic || !id || !existsSync(src)) fail("usage: brief retry <epic> <brief-id> (the brief must exist)");
-      const root = id.replace(/r\d+$/, "");
+      const srcBrief = JSON.parse(readFileSync(src, "utf8"));
+      const hp = join(dir, "docs/handoffs", epic, `${id}.handoff.json`);
+      if (existsSync(hp) && JSON.parse(readFileSync(hp, "utf8")).decision?.decision === "accept") fail(`${id} was accepted; there is nothing to retry`);
+      const root = srcBrief.retry_of ?? id;
       let n = 2;
       while (existsSync(join(dir, "docs/handoffs", epic, `${root}r${n}.brief.json`))) n++;
       const nid = `${root}r${n}`;
       const p = join(dir, "docs/handoffs", epic, `${nid}.brief.json`);
-      writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(src, "utf8")), id: nid, retry_of: root }, null, 2) + "\n");
+      writeFileSync(p, JSON.stringify({ ...srcBrief, id: nid, retry_of: root, previous: id, base_sha: core.headSha(work) }, null, 2) + "\n");
       core.commitRecord(dir, [p], `asdlc: brief ${epic}/${nid} (retry of ${root})`);
       out(nid);
       break;
@@ -210,6 +213,7 @@ switch (cmd) {
       const p = join(dir, "docs/handoffs", epic, `${brief}.handoff.json`);
       if (!existsSync(p)) fail(`no handoff at ${p}`);
       const h = JSON.parse(readFileSync(p, "utf8"));
+      if (h.decision) fail(`${brief} is already decided (${h.decision.decision}); a new attempt is \`asdlc brief retry ${epic} ${brief}\``);
       h.decision = { decision, reason: f.reason, at: new Date().toISOString() };
       writeFileSync(p, JSON.stringify(h, null, 2) + "\n");
       core.commitRecord(dir, [p], `asdlc: ${decision} ${epic}/${brief}`);
@@ -292,8 +296,9 @@ switch (cmd) {
       if (role() !== "supervisor") fail("only the Supervisor answers an escalation");
       const file = f._[0];
       const p = file && join(dir, file);
-      if (!p || !existsSync(p) || typeof f.reason !== "string") fail("usage: escalate answer <file> --reason <text>");
+      if (!p || !/^\.asdlc\/escalations\/[^/]+\.json$/.test(file) || !existsSync(p) || typeof f.reason !== "string") fail("usage: escalate answer .asdlc/escalations/<file>.json --reason <text>");
       const e = JSON.parse(readFileSync(p, "utf8"));
+      if (e.answer) fail(`${file} was already answered: ${e.answer.reason}`);
       e.answer = { reason: f.reason, at: new Date().toISOString() };
       writeFileSync(p, JSON.stringify(e, null, 2) + "\n");
       core.commitRecord(dir, [p], `asdlc: answer escalation ${file}`);

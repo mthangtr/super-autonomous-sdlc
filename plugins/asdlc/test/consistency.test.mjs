@@ -253,3 +253,33 @@ test("an out-of-scope file in any commit of the Peer's series is refused, not on
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /src\/billing\/leak\.js/);
 });
+
+test("a decided handoff and an answered escalation are final", () => {
+  const t = twoBriefs();
+  const sha = t.work("src/auth/a/x.js", "B-1: work");
+  assert.equal(t.submit("B-1", sha).status, 0);
+  assert.equal(t.run(["handoff", "decide", "auth", "B-1", "reject", "--reason", "test was weak"], { ASDLC_ROLE: "lead" }).status, 0);
+  const again = t.run(["handoff", "decide", "auth", "B-1", "accept", "--reason", "fine"], { ASDLC_ROLE: "lead" });
+  assert.notEqual(again.status, 0);
+  assert.match(readFileSync(join(t.d, "docs/handoffs/auth/B-1.handoff.json"), "utf8"), /test was weak/);
+  const e = t.run(["escalate", "auth", "--kind", "BLOCKED", "--reason", "x"], { ASDLC_ROLE: "lead" }).stdout.trim();
+  assert.equal(t.run(["escalate", "answer", e, "--reason", "yes"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  assert.notEqual(t.run(["escalate", "answer", e, "--reason", "no"], { ASDLC_ROLE: "supervisor" }).status, 0, "answered once");
+  assert.notEqual(t.run(["escalate", "answer", "docs/handoffs/auth/B-2.brief.json", "--reason", "x"], { ASDLC_ROLE: "supervisor" }).status, 0, "only escalation files");
+});
+
+test("brief retry: roots by retry_of, refreshes base_sha, refuses an accepted brief", () => {
+  const t = twoBriefs();
+  const sha = t.work("src/auth/a/x.js", "B-1: work");
+  t.submit("B-1", sha);
+  t.run(["handoff", "decide", "auth", "B-1", "reject", "--reason", "r"], { ASDLC_ROLE: "lead" });
+  const r2 = t.run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "lead" }).stdout.trim();
+  const b2 = JSON.parse(readFileSync(join(t.d, `docs/handoffs/auth/${r2}.brief.json`), "utf8"));
+  assert.equal(b2.retry_of, "B-1");
+  assert.notEqual(b2.base_sha, JSON.parse(readFileSync(join(t.d, "docs/handoffs/auth/B-1.brief.json"), "utf8")).base_sha);
+  assert.equal(t.run(["brief", "retry", "auth", r2], { ASDLC_ROLE: "lead" }).stdout.trim(), "B-1r3", "retry of a retry keeps the root");
+  const sha2 = t.work("src/auth/b/x.js", "B-2: work");
+  t.submit("B-2", sha2);
+  t.run(["handoff", "decide", "auth", "B-2", "accept", "--reason", "ok"], { ASDLC_ROLE: "lead" });
+  assert.notEqual(t.run(["brief", "retry", "auth", "B-2"], { ASDLC_ROLE: "lead" }).status, 0, "an accepted brief is not retried");
+});
