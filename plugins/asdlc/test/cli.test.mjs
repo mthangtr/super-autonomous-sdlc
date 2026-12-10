@@ -186,3 +186,17 @@ test("a Lead escalates through the record; observe flags it until the Supervisor
   assert.ok(!observe(p.dir).findings.some((f) => f.rule === "unanswered-escalation"));
   assert.notEqual(p.run(["escalate", "auth", "--kind", "MAYBE", "--reason", "x"], { ASDLC_ROLE: "lead" }).status, 0, "kind is checked");
 });
+
+test("session start tells the Supervisor which skills to run; onboard mark clears onboarding", () => {
+  const p = project();
+  writeFileSync(join(p.dir, "app.js"), "1");
+  p.sh("add", "-A"); p.sh("commit", "-qm", "existing code");
+  p.run(["init"]);
+  const ctx = () => JSON.parse(p.run(["hook", "session-start"], {}, JSON.stringify({ hook_event_name: "SessionStart" })).stdout).hookSpecificOutput.additionalContext;
+  assert.match(ctx(), /Trigger: run onboard-repository/);
+  assert.match(p.run(["triggers", "--json"]).stdout, /onboard-repository/);
+  assert.notEqual(p.run(["onboard", "mark"], { ASDLC_ROLE: "lead" }).status, 0, "only the Supervisor marks it");
+  assert.equal(p.run(["onboard", "mark"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  assert.doesNotMatch(ctx(), /onboard-repository/);
+  assert.equal(p.run(["triggers"]).stdout.trim(), "");
+});

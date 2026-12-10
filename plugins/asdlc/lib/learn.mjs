@@ -1,6 +1,6 @@
 // Learning loop. Code collects failure signals from the record since
 // the last pass; an agent distils lessons; lessons land in a capped, managed
-// block in AGENTS.md so every future agent reads them. Idea from continual-learning.
+// block in AGENTS.md so every future agent reads them.
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { recordRoot } from "./core.mjs";
@@ -65,6 +65,13 @@ function parseBlock(text) {
     if (current && line.startsWith("- ")) sections.get(current).push(line.slice(2));
   }
   return sections;
+}
+
+export function lessonSections(projectDir) {
+  const p = join(recordRoot(projectDir), "AGENTS.md");
+  const text = existsSync(p) ? readFileSync(p, "utf8") : "";
+  if (!text.includes(BEGIN) || !text.includes(END)) return new Map();
+  return parseBlock(text.slice(text.indexOf(BEGIN) + BEGIN.length, text.indexOf(END)));
 }
 
 const lessonKey = (bullet) => bullet.replace(/\s*\(evidence: [^)]*\)\s*$/, "").trim().toLowerCase();

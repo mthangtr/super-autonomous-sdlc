@@ -9,6 +9,7 @@ import * as core from "../lib/core.mjs";
 import * as video from "../lib/video.mjs";
 import { observe, judgeFindings } from "../lib/observe.mjs";
 import * as learn from "../lib/learn.mjs";
+import { computeTriggers } from "../lib/triggers.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const cwdDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -43,6 +44,8 @@ const HELP = `asdlc <command>
   brief retry <epic> <id>                new brief id for a rejected brief (Lead)
   escalate <epic> --kind K --reason R    raise REOPEN_REQUEST|DEPENDENCY_REQUEST|BLOCKED (Lead/Peer)
   escalate answer <file> --reason R      answer an escalation (Supervisor)
+  triggers [--role R] [--json]           skills whose trigger condition holds now
+  onboard mark                           record that the repo was onboarded (Supervisor)
   brief claim <epic> <brief-id>          bind yourself to a brief; prints it (Peer, first action)
   handoff submit <file>                  validate and store a handoff (Peer)
   handoff wait <epic> [--timeout S]      block until every brief of the epic has a handoff (Lead)
@@ -303,6 +306,24 @@ switch (cmd) {
     out(rel);
     break;
   }
+  case "triggers": {
+    requireActive();
+    const f = flags([sub, ...rest].filter((x) => x !== undefined));
+    const t = computeTriggers(dir, { role: f.role });
+    if (f.json) out(t); else for (const x of t) console.log(`run ${x.skill} (${x.role}): ${x.reason}`);
+    break;
+  }
+  case "onboard": {
+    requireActive();
+    if (sub !== "mark") fail("usage: onboard mark");
+    if (role() && role() !== "supervisor") fail("only the Supervisor marks the repo onboarded");
+    const s = core.readState(dir);
+    s.onboarded = new Date().toISOString();
+    core.writeState(dir, s);
+    core.commitRecord(dir, [".asdlc/state.json"], "asdlc: repository onboarded");
+    out(`onboarded at ${s.onboarded}`);
+    break;
+  }
   case "andon": {
     requireActive();
     const p = join(dir, ".asdlc/andon");
@@ -462,6 +483,7 @@ switch (cmd) {
       if (!r || r === "supervisor") {
         const n = learn.collectSignals(pdir).length;
         if (n >= 3) lines.push(`${n} new failure signals since the last lesson pass: run the asdlc:learn skill before new work.`);
+        for (const t of computeTriggers(pdir, { role: "supervisor" })) lines.push(`Trigger: run ${t.skill}: ${t.reason}.`);
       }
       out({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: lines.join("\n") } });
     }

@@ -120,7 +120,7 @@ export function checkCandidate(work, h) {
 // The SHA of the last commit that changed product code. Commits that only add
 // evidence, handoffs, plans, decisions, agent instructions or asdlc state do not
 // move it, so committing the record does not invalidate the evidence.
-const NOT_CODE = ["docs/uat", "docs/handoffs", "docs/plans", "docs/decisions", ".asdlc", "AGENTS.md", "CLAUDE.md"].map((p) => `:(exclude)${p}`);
+export const NOT_CODE = ["docs/uat", "docs/handoffs", "docs/plans", "docs/decisions", ".asdlc", "AGENTS.md", "CLAUDE.md"].map((p) => `:(exclude)${p}`);
 export const headSha = (dir) => git(dir, "rev-parse", "HEAD");
 
 export function codeSha(dir) {
@@ -436,6 +436,7 @@ const PRIVILEGED = [
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+retry\b/, roles: ["lead"] },
   { re: /\bescalate\s+answer\b/, roles: ["supervisor"] },
+  { re: /\bonboard\s+mark\b/, roles: ["supervisor"] },
   { re: /\bescalate\s+(?!answer\b)\S/, roles: ["lead", "peer", "uat-verifier"] },
 ];
 
