@@ -9,7 +9,7 @@ Adversaries try to break a change or a design. A finding survives only when a ru
 
 ## Frame
 
-The scope is the Lead's merged, committed diff for the epic. State the intent with the **in-your-own-words** skill from the spec and the epic's plan; when they leave it unclear, ask the Supervisor, never the human.
+The scope is the Lead's merged, committed diff for the epic. State the intent with the **in-your-own-words** skill from the spec and the epic's plan; when they leave it unclear, the Lead raises `asdlc escalate` to the Supervisor; never ask the human.
 
 ## Fan out
 

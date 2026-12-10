@@ -41,6 +41,8 @@ const HELP = `asdlc <command>
   validate <brief|handoff> <file>        check a JSON file against its schema
   brief write <file>                     validate and store a brief (Lead/Supervisor)
   brief retry <epic> <id>                new brief id for a rejected brief (Lead)
+  escalate <epic> --kind K --reason R    raise REOPEN_REQUEST|DEPENDENCY_REQUEST|BLOCKED (Lead/Peer)
+  escalate answer <file> --reason R      answer an escalation (Supervisor)
   brief claim <epic> <brief-id>          bind yourself to a brief; prints it (Peer, first action)
   handoff submit <file>                  validate and store a handoff (Peer)
   handoff wait <epic> [--timeout S]      block until every brief of the epic has a handoff (Lead)
@@ -272,6 +274,33 @@ switch (cmd) {
     core.writeState(dir, s);
     core.commitRecord(dir, [p, ".asdlc/state.json"], `asdlc: G2 ${f.decision} ${feature}`);
     out(p);
+    break;
+  }
+  case "escalate": {
+    // Mid-run questions to the level above go through the record, so a Lead can
+    // keep working (its stop gate holds it while briefs are open) and observe sees them.
+    requireActive();
+    const f = flags(rest);
+    if (sub === "answer") {
+      if (role() !== "supervisor") fail("only the Supervisor answers an escalation");
+      const file = f._[0];
+      const p = file && join(dir, file);
+      if (!p || !existsSync(p) || typeof f.reason !== "string") fail("usage: escalate answer <file> --reason <text>");
+      const e = JSON.parse(readFileSync(p, "utf8"));
+      e.answer = { reason: f.reason, at: new Date().toISOString() };
+      writeFileSync(p, JSON.stringify(e, null, 2) + "\n");
+      core.commitRecord(dir, [p], `asdlc: answer escalation ${file}`);
+      out(file);
+      break;
+    }
+    const epic = sub;
+    if (!epic || !core.ESCALATIONS.includes(f.kind) || f.kind === "none" || typeof f.reason !== "string") fail(`usage: escalate <epic> --kind ${core.ESCALATIONS.filter((k) => k !== "none").join("|")} --reason <text>`);
+    if (!["lead", "peer", "uat-verifier"].includes(role())) fail("Leads, Peers and the UAT verifier escalate; the Supervisor asks the human");
+    const rel = `.asdlc/escalations/${epic}-${Date.now()}.json`;
+    mkdirSync(join(dir, ".asdlc/escalations"), { recursive: true });
+    writeFileSync(join(dir, rel), JSON.stringify({ epic, kind: f.kind, reason: f.reason, by: role(), agent: env.ASDLC_AGENT_ID ?? null, at: new Date().toISOString() }, null, 2) + "\n");
+    core.commitRecord(dir, [join(dir, rel)], `asdlc: ${f.kind} on ${epic}`);
+    out(rel);
     break;
   }
   case "andon": {

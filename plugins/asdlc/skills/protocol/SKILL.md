@@ -21,7 +21,7 @@ asdlc runs SLP (Supervisor – Lead – Peer). Roles are authority, not personas
 - A scope that is changing has exactly one owner until an explicit handoff. Nobody else edits it; a bug found there is a DEPENDENCY_REQUEST to its owner.
 - The right to challenge is not a duty to challenge. A REOPEN_REQUEST needs evidence; without it, build what the brief asks.
 - A change of direction lands in the Lead's plan before any brief that depends on it, whoever raised it.
-- Escalation runs Peer → Lead → Supervisor → human. Each level settles what its authority covers and sends up only what changes the goal, the cost or an approved decision.
+- Escalation runs Peer → Lead → Supervisor → human. A Peer escalates in its handoff; a Lead or the UAT verifier with `asdlc escalate <epic> --kind K --reason R`; the Supervisor answers with `asdlc escalate answer <file>`. Each level settles what its authority covers and sends up only what changes the goal, the cost or an approved decision.
 - A challenge ends in a decision (change the plan, or keep it with a reason), not in an open argument.
 - A report stands alone: the reader must not need the writer's transcript to act on it.
 

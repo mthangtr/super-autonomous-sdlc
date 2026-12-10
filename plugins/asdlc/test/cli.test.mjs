@@ -171,3 +171,18 @@ test("phases nobody sets are refused", () => {
   p.run(["init"]);
   for (const ph of ["decompose", "verify", "uat"]) assert.equal(p.run(["phase", "set", "a", ph], { ASDLC_ROLE: "supervisor" }).status, 1, ph);
 });
+
+test("a Lead escalates through the record; observe flags it until the Supervisor answers", async () => {
+  const { observe } = await import("../lib/observe.mjs");
+  const p = project();
+  p.run(["init"]);
+  const r = p.run(["escalate", "auth", "--kind", "REOPEN_REQUEST", "--reason", "the session model must change"], { ASDLC_ROLE: "lead" });
+  assert.equal(r.status, 0, r.stderr);
+  const file = r.stdout.trim();
+  assert.ok(existsSync(join(p.dir, file)));
+  assert.ok(observe(p.dir).findings.some((f) => f.rule === "unanswered-escalation" && /session model/.test(f.detail)));
+  assert.notEqual(p.run(["escalate", "answer", file, "--reason", "keep it"], { ASDLC_ROLE: "lead" }).status, 0, "only the Supervisor answers");
+  assert.equal(p.run(["escalate", "answer", file, "--reason", "keep it; cookie sessions stay"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  assert.ok(!observe(p.dir).findings.some((f) => f.rule === "unanswered-escalation"));
+  assert.notEqual(p.run(["escalate", "auth", "--kind", "MAYBE", "--reason", "x"], { ASDLC_ROLE: "lead" }).status, 0, "kind is checked");
+});

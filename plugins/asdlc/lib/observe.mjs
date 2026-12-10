@@ -59,6 +59,11 @@ export function observe(projectDir) {
       }
     }
   }
+  const escDir = join(dir, ".asdlc/escalations");
+  if (existsSync(escDir)) for (const f of readdirSync(escDir).filter((n) => n.endsWith(".json"))) {
+    const e = JSON.parse(readFileSync(join(escDir, f), "utf8"));
+    if (!e.answer) add("unanswered-escalation", "high", e.epic ?? null, `${e.kind ?? "BLOCKED"} from ${e.by ?? e.role ?? "?"}: ${e.reason} (.asdlc/escalations/${f}; answer with asdlc escalate answer)`);
+  }
   return { findings, questions };
 }
 

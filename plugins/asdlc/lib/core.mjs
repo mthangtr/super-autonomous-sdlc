@@ -323,7 +323,7 @@ function stopProblems(dir, role, env, input) {
   if (ctx?.brief) {
     const p = handoffPath(dir, ctx.epic, ctx.brief);
     if (!existsSync(p)) {
-      problems.push(`no handoff for brief ${ctx.brief}: run \`asdlc handoff submit <file>\` (submit_handoff) with status, candidate SHA, verification and escalation`);
+      problems.push(`no handoff for brief ${ctx.brief}: run \`asdlc handoff submit <file>\` with status, candidate SHA, verification and escalation`);
     } else {
       const errs = validate("handoff", JSON.parse(readFileSync(p, "utf8")));
       if (errs.length) problems.push(`handoff ${relative(dir, p)} is invalid: ${errs.join("; ")}`);
@@ -365,7 +365,7 @@ export function decideStop({ projectDir, input = {}, env = {} }) {
   writeFileSync(counterPath, JSON.stringify({ blocks: prev + 1 }));
   return {
     block: true,
-    reason: `asdlc gate (${prev + 1}/${budget}): ${problems.join(" | ")}. Fix these, or submit a handoff with escalation BLOCKED if you cannot.`,
+    reason: `asdlc gate (${prev + 1}/${budget}): ${problems.join(" | ")}. Fix these. If you cannot: a Peer submits a handoff with escalation BLOCKED; a Lead runs \`asdlc escalate <epic> --kind BLOCKED --reason …\`.`,
   };
 }
 
@@ -434,6 +434,8 @@ const PRIVILEGED = [
   { re: /\bbrief\s+claim\b/, roles: ["peer", "reviewer", "uat-verifier", "lead"] },
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+retry\b/, roles: ["lead"] },
+  { re: /\bescalate\s+answer\b/, roles: ["supervisor"] },
+  { re: /\bescalate\s+(?!answer\b)\S/, roles: ["lead", "peer", "uat-verifier"] },
 ];
 
 // The caller's role: the subagent type it was spawned as, else ASDLC_ROLE, else
