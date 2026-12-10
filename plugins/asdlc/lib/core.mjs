@@ -104,12 +104,24 @@ export function checkCandidate(work, h) {
   catch { throw new Error(`candidate SHA ${h.candidate.sha} is not a commit in this repo: commit your work, then submit the SHA`); }
   const dirty = h.paths?.length ? git(work, "status", "--porcelain", "--", ...h.paths) : "";
   if (dirty) throw new Error(`uncommitted changes in the handoff's paths:\n${dirty}\ncommit per task, then submit the new SHA`);
+  // Scope holds however a file was written (Edit, Write or a shell command): every
+  // path the candidate changed since the brief was written must be in write_scope.
+  const bp = join(recordRoot(work), "docs/handoffs", h.epic ?? "_", `${h.brief_id}.brief.json`);
+  if (!existsSync(bp)) return;
+  const brief = JSON.parse(readFileSync(bp, "utf8"));
+  const range = brief.base_sha ? [brief.base_sha, h.candidate.sha] : [`${h.candidate.sha}^`, h.candidate.sha];
+  let changed = [];
+  try { changed = git(work, "diff", "--name-only", ...range).split("\n").filter(Boolean); } catch { return; }
+  const outside = changed.filter((f) => !f.startsWith(".asdlc/") && !brief.write_scope.some((g) => matchesGlob(f, g)));
+  if (outside.length) throw new Error(`the candidate changes files outside brief ${h.brief_id}'s write_scope (${brief.write_scope.join(", ")}): ${outside.join(", ")}. Revert them, or ask your Lead for a DEPENDENCY_REQUEST on that scope`);
 }
 
 // The SHA of the last commit that changed product code. Commits that only add
 // evidence, handoffs, plans, decisions, agent instructions or asdlc state do not
 // move it, so committing the record does not invalidate the evidence.
 const NOT_CODE = ["docs/uat", "docs/handoffs", "docs/plans", "docs/decisions", ".asdlc", "AGENTS.md", "CLAUDE.md"].map((p) => `:(exclude)${p}`);
+export const headSha = (dir) => git(dir, "rev-parse", "HEAD");
+
 export function codeSha(dir) {
   return git(dir, "log", "-1", "--format=%H", "--", ".", ...NOT_CODE);
 }
@@ -435,7 +447,7 @@ export function bashDecision({ projectDir, env = {}, input = {} }) {
   const c = input.tool_input?.command ?? "";
   if (!isActive(dir)) return { allow: true };
   const RECORD = String.raw`(docs/uat/|docs/handoffs/|\.asdlc/(state\.json|bin/|lib/|templates/))`;
-  const writesRecord = new RegExp(String.raw`(>>?|\btee\b|\bcp\b|\bmv\b|\brm\b|\bsed\s+-i|\btruncate\b|\bdd\b)[^|;&]*${RECORD}`).test(c);
+  const writesRecord = new RegExp(String.raw`(>>?|\btee\b|\bcp\b|\bmv\b|\brm\b|\bsed\s+-i|\btruncate\b|\bdd\b)[^|;&\n]*${RECORD}`).test(c);
   if (writesRecord && !/^\s*asdlc\b/.test(c)) {
     return { allow: false, reason: "docs/uat, docs/handoffs and .asdlc/state.json are written only through the asdlc CLI" };
   }

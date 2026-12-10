@@ -162,6 +162,7 @@ switch (cmd) {
     if (!b.epic) fail("the brief needs an `epic` field: it decides where the brief is filed and which epic scope bounds it");
     try { core.checkBriefAuthority(dir, b, role()); } catch (e) { fail(e.message); }
     const epic = b.epic;
+    if (b.id !== "epic") b.base_sha ??= core.headSha(work);
     const p = join(dir, "docs/handoffs", epic, `${b.id}.brief.json`);
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, JSON.stringify(b, null, 2) + "\n");

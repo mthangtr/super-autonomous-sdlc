@@ -193,3 +193,29 @@ test("brief retry opens a new brief that the stop gate and handoff wait track", 
   assert.equal(run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "lead" }).stdout.trim(), "B-1r3");
   assert.notEqual(run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "peer" }).status, 0, "only a Lead retries");
 });
+
+test("handoff submit refuses a commit that touched files outside the brief, however they were written", () => {
+  const { d, git } = proj();
+  const run = (args, env) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "", ...env }, encoding: "utf8" });
+  const b = join(d, ".asdlc/b.json");
+  writeFileSync(b, JSON.stringify({ id: "B-1", epic: "auth", outcome: "o", why: "w", write_scope: ["src/auth/**"], acceptance_evidence: "t" }));
+  assert.equal(run(["brief", "write", b], { ASDLC_ROLE: "lead" }).status, 0);
+  assert.match(readFileSync(join(d, "docs/handoffs/auth/B-1.brief.json"), "utf8"), /"base_sha"/);
+  mkdirSync(join(d, "src/auth"), { recursive: true }); mkdirSync(join(d, "src/billing"), { recursive: true });
+  writeFileSync(join(d, "src/auth/a.js"), "1"); writeFileSync(join(d, "src/billing/b.js"), "1");
+  git("add", "-A"); git("commit", "-qm", "B-1: work");
+  const sha = git("rev-parse", "HEAD");
+  const h = join(d, ".asdlc/h.json");
+  const handoff = (paths) => writeFileSync(h, JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", candidate: { sha }, paths, verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, escalation: "none", residual_risk: "none" }));
+  handoff(["src/auth/a.js"]);
+  const r = run(["handoff", "submit", h], { ASDLC_ROLE: "peer" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /src\/billing\/b\.js/);
+});
+
+test("a heredoc that only mentions a record path is not a record write", () => {
+  const { d } = proj();
+  const cmd = "cat > .asdlc/tmp/b.json <<'J'\n{\"outcome\":\"evidence lands in docs/uat/x\"}\nJ";
+  assert.equal(bash(d, { agent_type: "asdlc:lead", agent_id: "L1" }, {}, cmd), true);
+  assert.equal(bash(d, {}, {}, "echo x > docs/uat/f/manifest.json"), false, "a real write is still refused");
+});
