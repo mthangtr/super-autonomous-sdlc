@@ -36,4 +36,4 @@ All roles run as Claude Code agents: the Supervisor is the main session, Leads a
 
 ## Develop
 
-`node --test test/*.test.mjs` runs the rule tests. `claude plugin eval . --scaffold --allow-tools Bash Write Edit Agent` runs the behaviour evals against a no-plugin baseline.
+`node --test test/*.test.mjs` runs the rule tests, including the model replay. `verify/pipeline/run.sh` checks the pipeline model exhaustively (see `verify/pipeline/README.md`). `claude plugin eval . --scaffold --allow-tools Bash Write Edit Agent` runs the behaviour evals against a no-plugin baseline.
