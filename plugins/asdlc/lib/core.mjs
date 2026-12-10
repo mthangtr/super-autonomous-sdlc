@@ -117,7 +117,17 @@ export function checkCandidate(work, h) {
   // lacks is its own, named or not. In a shared checkout, only the named ones.
   let unmerged = new Set();
   try { unmerged = new Set(git(work, "rev-list", "--no-merges", h.candidate.sha, "--not", git(recordRoot(work), "rev-parse", "HEAD")).split("\n").filter(Boolean)); } catch {}
-  const mine = log.split("\n").filter(Boolean).map((l) => l.split("\t")).filter(([sha, subj]) => unmerged.has(sha) || subj.startsWith(`${h.brief_id}:`));
+  // Every product commit belongs to a brief ("<id>: …"); an unnamed one after the
+  // brief was written can only be this Peer's, so it counts too. Record commits
+  // ("asdlc: …") and commits another brief names are someone else's.
+  const handoffs = join(recordRoot(work), "docs/handoffs");
+  const briefIds = new Set(existsSync(handoffs) ? readdirSync(handoffs).flatMap((e) => { try { return readdirSync(join(handoffs, e)).filter((f) => f.endsWith(".brief.json")).map((f) => f.slice(0, -".brief.json".length)); } catch { return []; } }) : []);
+  const owner = (subj) => /^([\w.-]+):/.exec(subj)?.[1];
+  const mine = log.split("\n").filter(Boolean).map((l) => l.split("\t")).filter(([sha, subj]) => {
+    if (unmerged.has(sha) || owner(subj) === h.brief_id) return true;
+    if (/^asdlc:/.test(subj) || briefIds.has(owner(subj))) return false;
+    return Boolean(brief.base_sha);
+  });
   const record = ["docs/uat/", "docs/handoffs/", "docs/plans/", "docs/decisions/", ".asdlc/"];
   const outside = [...new Set(mine.flatMap(([sha]) => git(work, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n").filter(Boolean)))]
     .filter((f) => !record.some((r) => f.startsWith(r)) && !brief.write_scope.some((g) => matchesGlob(f, g)));
@@ -335,6 +345,13 @@ function stopProblems(dir, role, env, input) {
     // working: the Supervisor answers, then resumes this Lead or starts a fresh one.
     if (epic && openEscalations(dir, epic).some((e) => e.by === "lead")) open = open.filter((b) => b.state === "no handoff yet");
     if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
+  }
+  // Reviewers and the UAT verifier only read and record; product files they changed
+  // (through Bash, which the write hook cannot see) must be reverted before they stop.
+  if (["reviewer", "uat-verifier", "comment-sicko"].includes(role)) {
+    let changed = [];
+    try { changed = git(dir, "status", "--porcelain", "--untracked-files=all", "--", ".", ...NOT_CODE).split("\n").filter(Boolean).map((l) => l.replace(/^[ MADRCU?!]{1,2} /, "")); } catch {}
+    if (changed.length) problems.push(`you changed product files, which your role may not do: ${changed.join(", ")}. Revert them (git checkout -- <file>, or delete new files); keep experiments under .asdlc/tmp/`);
   }
   const ctx = ["peer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;
   if (ctx?.brief) {

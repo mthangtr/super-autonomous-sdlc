@@ -349,3 +349,22 @@ test("the stop gate's own escalation is committed and names its epic", () => {
   for (let i = 0; i < 3; i++) decideStop({ projectDir: p.d, input: peer, env: { ASDLC_GATE_BUDGET: "2" } });
   assert.equal(p.git("status", "--porcelain", "--", ".asdlc/escalations", "docs/handoffs"), "", "nothing left uncommitted");
 });
+
+test("in a shared checkout an unnamed product commit after the brief counts as the Peer's", () => {
+  const t = twoBriefs();
+  t.work("other/evil.js", "wip");
+  const sha = t.work("src/auth/a/x.js", "B-1: do it");
+  const r = t.submit("B-1", sha);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /other\/evil\.js/);
+});
+
+test("reviewers and the UAT verifier cannot leave product files changed", () => {
+  const { d } = proj();
+  writeFileSync(join(d, "app.txt"), "changed by a reviewer");
+  for (const agent_type of ["asdlc:reviewer", "asdlc:uat-verifier"]) {
+    const r = decideStop({ projectDir: d, input: { agent_type, agent_id: "x1", session_id: `rv-${agent_type}` } });
+    assert.equal(r.block, true, agent_type);
+    assert.match(r.reason, /app\.txt/);
+  }
+});

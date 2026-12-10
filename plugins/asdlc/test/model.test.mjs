@@ -38,6 +38,9 @@ function world() {
   const brief = (id, slot) => { const p = join(d, `.asdlc/tmp/${id}.json`); file(`.asdlc/tmp/${id}.json`, JSON.stringify({ id, epic: "e1", outcome: "o", why: "w", write_scope: [`src/${slot}/**`], acceptance_evidence: "t" })); return p; };
   // Another epic's Lead, to check it is never held by f1.
   file("docs/handoffs/e2/epic.brief.json", JSON.stringify({ id: "epic", epic: "e2", feature: "f2", outcome: "o", why: "w", write_scope: ["src/f2/**"], acceptance_evidence: "t" }));
+  // Every product commit belongs to a brief: f2's Peer works under F2-1.
+  file("docs/handoffs/e2/F2-1.brief.json", JSON.stringify({ id: "F2-1", epic: "e2", outcome: "o", why: "w", write_scope: ["src/**"], acceptance_evidence: "t" }));
+  file("docs/handoffs/e2/F2-1.handoff.json", JSON.stringify({ status: "done", brief_id: "F2-1", epic: "e2", decision: { decision: "accept", reason: "r" } }));
   git("add", "-A"); git("commit", "-qm", "asdlc: e2");
   ok(["phase", "set", "f1", "grill"], "supervisor");
   return { d, git, run, ok, file, commit, brief, ids: { b1: "b1", b2: "b2" }, rescopes: 0 };
@@ -62,7 +65,7 @@ function apply(w, name) {
       w.file(`.asdlc/tmp/${id}.h.json`, JSON.stringify({ status: "done", brief_id: id, epic: "e1", candidate: { sha }, paths: [], verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, escalation: "none", residual_risk: "none" }));
       return w.ok(["handoff", "submit", h], "peer");
     }
-    case "accept": w.ok(["handoff", "decide", "e1", id, "accept", "--reason", "reran"], "lead"); return w.commit("src/merged.txt", `Merge ${id}`);
+    case "accept": w.ok(["handoff", "decide", "e1", id, "accept", "--reason", "reran"], "lead"); return w.commit("src/merged.txt", `${id}: merged by the Lead`);
     case "reject": return w.ok(["handoff", "decide", "e1", id, "reject", "--reason", "weak"], "lead");
     case "retry": w.ids[arg] = w.ok(["brief", "retry", "e1", id], "lead"); return;
     case "rescope": { const nid = `${arg}s${++w.rescopes}`; w.ids[arg] = nid; return w.ok(["brief", "write", w.brief(nid, arg)], "lead"); }
@@ -73,9 +76,9 @@ function apply(w, name) {
     case "humanAccept": return w.ok(["accept", "f1", "--decision", "accept", "--note", "yes"], "supervisor");
     case "humanReject": return w.ok(["accept", "f1", "--decision", "reject", "--note", "no"], "supervisor");
     case "deliver": return arg === "f1" ? w.ok(["phase", "set", "f1", "delivered"], "supervisor") : undefined; // f2 lives in the model only
-    case "fixAfterReject": return w.commit("src/fix.js", "fix after G2");
+    case "fixAfterReject": return w.commit("src/fix.js", "F2-1: fix after G2");
     case "backToBuild": return w.ok(["phase", "set", "f1", "build"], "supervisor");
-    case "otherWork": return w.commit("src/f2/y.js", "f2 work");
+    case "otherWork": return w.commit("src/f2/y.js", "F2-1: f2 work");
     default: throw new Error(`no CLI mapping for ${name}`);
   }
 }
