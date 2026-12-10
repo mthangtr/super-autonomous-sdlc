@@ -67,3 +67,21 @@ test("every skill description says when to use it", () => {
   });
   assert.deepEqual(bad, []);
 });
+
+const RESTORED = ["statechart", "create-formal-verification-skill", "maintain-formal-verification-skill", "recall", "reflect", "reframe", "sharpen", "teach", "no-prose", "ketchup-video", "asdlc-help", "make-bot-ui", "automate-me", "onboard-repository", "audit-onboarding-proposal", "improve-workflow", "engineering-wisdom"];
+
+test("the 17 restored skills are present", () => {
+  assert.deepEqual(RESTORED.filter((n) => !existsSync(join(ROOT, "skills", n, "SKILL.md"))), []);
+});
+
+test("no upstream project name anywhere in the plugin", () => {
+  const NAMES = /pstack|poteto|repository-harness|cursor-team-kit|\.cursor\/|Lauren Tan|hoangnb24|HARNESS:BEGIN|\.harness-core/i;
+  const hits = [];
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) {
+    const p = join(d, e.name);
+    if (e.isDirectory()) { if (!["results", "node_modules", ".git", "test"].includes(e.name)) walk(p); }
+    else if (/\.(md|mjs|js|ts|json|sh|py|ya?ml|tla|cfg|lean)$/.test(e.name) && NAMES.test(readFileSync(p, "utf8"))) hits.push(p.slice(ROOT.length + 1));
+  } };
+  walk(ROOT);
+  assert.deepEqual(hits, []);
+});
