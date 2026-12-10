@@ -1,6 +1,6 @@
-// Protocol observer (SPEC.md §8). Code owns the facts and every rule code can
+// Protocol observer. Code owns the facts and every rule code can
 // decide; an LLM judge answers only atomic semantic questions, and its answers
-// become alerts only when confident (fail closed). Idea from paseo-supervision.
+// become alerts only when confident (fail closed).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";

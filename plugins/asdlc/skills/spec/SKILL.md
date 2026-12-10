@@ -3,7 +3,7 @@ name: spec
 description: Use when the asdlc Supervisor has finished grilling and must write docs/product/<feature>/spec.md with testable acceptance criteria.
 ---
 
-<!-- Adapted from mattpocock/skills `to-spec` (MIT, (c) 2026 Matt Pocock); see NOTICE. -->
+<!-- Adapted from mattpocock/skills `to-spec` (MIT, (c) 2026 Matt Pocock). -->
 
 Synthesize the spec from the grilled conversation and the codebase. Do not interview again; if a decision is missing, it goes back to grilling.
 

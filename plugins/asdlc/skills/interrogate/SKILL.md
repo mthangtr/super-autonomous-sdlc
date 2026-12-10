@@ -5,13 +5,11 @@ description: "Use for \"interrogate\", \"adversarial review\", \"multi-model rev
 
 # Interrogate
 
-Spawn fields, model slugs and `/loop` below use Cursor names: map them with `../poteto-mode/references/runtime.md`.
-
 Adversaries try to break a change or a design. A finding survives only when a run proves it. Report the findings. Do not apply fixes.
 
 ## Frame
 
-The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. State the intent with the **in-your-own-words** skill, from the user's message, the commits, and the PR description. Under asdlc the spec and the epic's plan state the intent; when they leave it unclear, ask the Supervisor, never the human.
+The scope is the Lead's merged, committed diff for the epic. State the intent with the **in-your-own-words** skill from the spec and the epic's plan; when they leave it unclear, ask the Supervisor, never the human.
 
 ## Fan out
 

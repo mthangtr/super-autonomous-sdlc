@@ -50,7 +50,7 @@ test("init gives every project the shared rules once, and re-init upgrades them 
   assert.match(t, /Never delete, weaken or skip a test/);
 });
 
-test("init lays down the repository-harness record, and never overwrites a file the project already has", () => {
+test("init lays down the record layout, and never overwrites a file the project already has", () => {
   const p = project();
   mkdirSync(join(p.dir, "docs"), { recursive: true });
   writeFileSync(join(p.dir, "docs/README.md"), "# our own map\n");
@@ -65,7 +65,11 @@ test("init lays down the repository-harness record, and never overwrites a file 
 test("hook stop emits a block decision Claude Code understands", () => {
   const p = project();
   p.run(["init"]);
-  const r = p.run(["hook", "stop"], { ASDLC_ROLE: "peer", ASDLC_BRIEF: "B-1", ASDLC_EPIC: "e" }, JSON.stringify({ hook_event_name: "Stop", session_id: "y" }));
+  mkdirSync(join(p.dir, "docs/handoffs/e"), { recursive: true });
+  writeFileSync(join(p.dir, "docs/handoffs/e/B-1.brief.json"), JSON.stringify({ id: "B-1", epic: "e", outcome: "o", why: "w", write_scope: ["src/**"], acceptance_evidence: "t" }));
+  mkdirSync(join(p.dir, ".asdlc/runtime/claims"), { recursive: true });
+  writeFileSync(join(p.dir, ".asdlc/runtime/claims/P1.json"), JSON.stringify({ epic: "e", brief: "B-1" }));
+  const r = p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "SubagentStop", session_id: "y", agent_type: "asdlc:peer", agent_id: "P1" }));
   const o = JSON.parse(r.stdout);
   assert.equal(o.decision, "block");
   assert.match(o.reason, /handoff/);

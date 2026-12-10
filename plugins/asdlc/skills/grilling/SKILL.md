@@ -3,7 +3,7 @@ name: grilling
 description: Use when a product request, plan or decision is still ambiguous and the user must settle it, or the user uses any 'grill' trigger phrase.
 ---
 
-<!-- Vendored from mattpocock/skills (MIT, (c) 2026 Matt Pocock); see NOTICE. -->
+<!-- Vendored from mattpocock/skills (MIT, (c) 2026 Matt Pocock). -->
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 

@@ -1,6 +1,6 @@
 # Documentation Map
 
-Start with the smallest authoritative surface. This repository is built by the asdlc Supervisor → Lead → Peer run; the repository is its system of record (layout from repository-harness).
+Start with the smallest authoritative surface. This repository is built by the asdlc Supervisor → Lead → Peer run; the repository is its system of record.
 
 ## Current Product
 

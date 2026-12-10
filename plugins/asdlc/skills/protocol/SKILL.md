@@ -55,7 +55,7 @@ Whoever spawns an agent picks its model and effort for that work and passes both
 | a typical change inside one module | Sonnet | medium |
 | mechanical: config, renames, docs, fixtures | Sonnet, or Haiku when trivial | low |
 
-When unsure: a Lead on Opus at high, a Peer or reviewer on Sonnet at medium. Raise the effort on a retry that failed on reasoning, never on one that failed on the environment. Effort is one of low, medium, high, xhigh, max. Paseo: `--model <id> --thinking <effort>` (`paseo provider models claude` lists the ids). Native Agent tool: `model: opus|sonnet|haiku`, `effort: <effort>`.
+When unsure: a Lead on Opus at high, a Peer or reviewer on Sonnet at medium. Raise the effort on a retry that failed on reasoning, never on one that failed on the environment. Effort is one of low, medium, high, xhigh, max. Agent tool: `model: opus|sonnet|haiku|fable`, `effort: <effort>`.
 
 ## Handoff (up: Peer → Lead)
 

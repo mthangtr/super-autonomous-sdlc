@@ -1,4 +1,4 @@
-// The roles reach the forked pstack and repository-harness material only by name or
+// The roles reach the engine, its playbooks and the record templates only by name or
 // relative path. A rename or deletion in the fork must fail here, not in a live run
 // where the agent silently skips a step it cannot find.
 import { test } from "node:test";
@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROLE_FILES = [
-  ...["supervisor", "lead", "peer", "protocol", "uat", "learn", "poteto-mode", "interrogate"].map((s) => `skills/${s}/SKILL.md`),
-  "skills/poteto-mode/worker.md",
+  ...["supervisor", "lead", "peer", "protocol", "uat", "learn", "engine", "interrogate"].map((s) => `skills/${s}/SKILL.md`),
+  "skills/engine/worker.md",
   ...readdirSync(join(ROOT, "agents")).map((f) => `agents/${f}`),
 ];
 const exists = (name) => existsSync(join(ROOT, "skills", name, "SKILL.md")) || existsSync(join(ROOT, "agents", `${name}.md`));
@@ -28,11 +28,11 @@ test("every skill or agent a role names exists in the plugin", () => {
   assert.deepEqual(missing, []);
 });
 
-test("every playbook poteto-mode lists has a file", () => {
-  const text = readFileSync(join(ROOT, "skills/poteto-mode/SKILL.md"), "utf8");
-  const list = text.slice(text.lastIndexOf("## Playbooks")).split("\n").filter((l) => l.includes(", ")).pop();
+test("every playbook engine lists has a file", () => {
+  const text = readFileSync(join(ROOT, "skills/engine/SKILL.md"), "utf8");
+  const list = text.slice(text.lastIndexOf("## Playbooks")).split("\n").find((l) => l.startsWith("Investigation, "));
   const kebab = (t) => t.trim().replace(/\.$/, "").toLowerCase().replace(/\s+/g, "-");
-  const missing = list.split(",").map(kebab).filter((p) => !existsSync(join(ROOT, "skills/poteto-mode/playbooks", `${p}.md`)));
+  const missing = list.split(",").map(kebab).filter((p) => !existsSync(join(ROOT, "skills/engine/playbooks", `${p}.md`)));
   assert.deepEqual(missing, []);
 });
 

@@ -1,4 +1,4 @@
-// asdlc core: the deterministic rules behind SPEC.md §3, §6.2, §7.2 and §8.
+// asdlc core: the deterministic rules for done, briefs and handoffs, UAT evidence and scopes.
 // Code owns facts (schemas, SHAs, checksums, budgets); no model judgement here.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, basename, isAbsolute, matchesGlob, dirname } from "node:path";
@@ -217,8 +217,8 @@ export function acceptancePath(dir, feature) {
 
 // ---------- roles ----------
 
-// A subagent is the role it was spawned as: inside a Paseo agent it inherits the
-// parent's ASDLC_ROLE env, which must not lend it the parent's authority.
+// A subagent is the role it was spawned as. ASDLC_ROLE is what the Bash guard
+// stamps on an asdlc CLI call; a subagent never borrows it from its parent.
 export function resolveRole(input = {}, env = {}) {
   const m = /^asdlc:([\w-]+)$/.exec(input.agent_type ?? "");
   const spawnedAs = m && ROLES.includes(m[1]) ? m[1] : null;
@@ -267,11 +267,8 @@ export function claimBrief(dir, { agentId, epic, brief }) {
   return JSON.parse(readFileSync(b, "utf8"));
 }
 
-// Brief context for the caller: launch env first (Paseo mode), else a claim by agent_id.
+// Brief context for the caller: the brief its agent id claimed.
 function briefContext(dir, input, env) {
-  if (env.ASDLC_BRIEF || env.ASDLC_WRITE_SCOPE) {
-    return { epic: env.ASDLC_EPIC ?? "_", brief: env.ASDLC_BRIEF, scope: env.ASDLC_WRITE_SCOPE?.split(",").map((s) => s.trim()).filter(Boolean) };
-  }
   const id = input.agent_id ?? env.ASDLC_AGENT_ID;
   if (id && existsSync(claimPath(dir, id))) {
     const c = JSON.parse(readFileSync(claimPath(dir, id), "utf8"));
@@ -306,7 +303,7 @@ export function openBriefs(dir, epic) {
 function stopProblems(dir, role, env, input) {
   const problems = [];
   if (role === "lead") {
-    const epic = briefContext(dir, input, env)?.epic ?? env.ASDLC_EPIC;
+    const epic = briefContext(dir, input, env)?.epic;
     const open = epic ? openBriefs(dir, epic) : [];
     if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
   }
@@ -426,8 +423,8 @@ const PRIVILEGED = [
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
 ];
 
-// The caller's role: launch env (Paseo mode, set by the asdlc-paseo plugin), else
-// the native subagent type, else the main session, which is the Supervisor.
+// The caller's role: the subagent type it was spawned as, else ASDLC_ROLE, else
+// the main session, which is the Supervisor.
 export function callerRole(input = {}, env = {}) {
   return resolveRole(input, env) ?? (input.agent_id ? null : "supervisor");
 }

@@ -1,4 +1,4 @@
-// Learning loop (SPEC.md §11). Code collects failure signals from the record since
+// Learning loop. Code collects failure signals from the record since
 // the last pass; an agent distils lessons; lessons land in a capped, managed
 // block in AGENTS.md so every future agent reads them. Idea from continual-learning.
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";

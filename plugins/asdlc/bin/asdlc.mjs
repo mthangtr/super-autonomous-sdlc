@@ -85,7 +85,7 @@ switch (cmd) {
     for (const d of ["docs/product", "docs/decisions", "docs/plans/active", "docs/plans/completed", "docs/handoffs", "docs/uat"])
       mkdirSync(join(dir, d), { recursive: true });
     if (!core.isActive(dir)) core.writeState(dir, { version: 1, features: {} });
-    // The repository-harness record (map, workflow, templates); a file the project already has wins.
+    // The record layout (map, workflow, templates); a file the project already has wins.
     const record = join(ROOT, "templates/record");
     const installed = [];
     for (const rel of require_fs.readdirSync(record, { recursive: true })) {
@@ -141,8 +141,7 @@ switch (cmd) {
     const b = JSON.parse(readFileSync(rest[0], "utf8"));
     const errs = core.validate("brief", b);
     if (errs.length) fail(errs.join("\n"));
-    b.epic ||= env.ASDLC_EPIC;
-    if (!b.epic) fail("the brief needs an `epic` field (or ASDLC_EPIC): it decides where the brief is filed and which epic scope bounds it");
+    if (!b.epic) fail("the brief needs an `epic` field: it decides where the brief is filed and which epic scope bounds it");
     try { core.checkBriefAuthority(dir, b, role()); } catch (e) { fail(e.message); }
     const epic = b.epic;
     const p = join(dir, "docs/handoffs", epic, `${b.id}.brief.json`);
@@ -171,8 +170,8 @@ switch (cmd) {
       const errs = core.validate("handoff", h);
       if (errs.length) fail(errs.join("\n"));
       if (h.status === "done") { try { core.checkCandidate(work, h); } catch (e) { fail(e.message); } }
-      const epic = h.epic || env.ASDLC_EPIC;
-      if (!epic) fail("the handoff needs an `epic` field (or ASDLC_EPIC): without it the stop gate cannot find your handoff");
+      const epic = h.epic;
+      if (!epic) fail("the handoff needs an `epic` field: without it the stop gate cannot find your handoff");
       const p = join(dir, "docs/handoffs", epic, `${h.brief_id}.handoff.json`);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, JSON.stringify({ ...h, submitted_by: env.ASDLC_AGENT_ID ?? null, submitted_at: new Date().toISOString() }, null, 2) + "\n");
@@ -397,7 +396,7 @@ switch (cmd) {
       const r = core.resolveRole(input, env);
       const s = core.readState(pdir);
       const lines = [
-        `asdlc is active in this repo. Role: ${r ?? "not set (main session acts as Supervisor)"}. Runtime: ${env.ASDLC_RUNTIME ?? "native"}.`,
+        `asdlc is active in this repo. Role: ${r ?? "not set (main session acts as Supervisor)"}.`,
         "Run the asdlc CLI as `.asdlc/bin/asdlc` (installed this session).",
         `Load the asdlc:${r === "lead" ? "lead" : r === "peer" ? "peer" : r === "reviewer" || r === "comment-sicko" ? "protocol" : r === "uat-verifier" ? "uat" : "supervisor"} skill before acting.`,
         `Feature phases: ${JSON.stringify(Object.fromEntries(Object.entries(s.features ?? {}).map(([k, v]) => [k, v.phase])))}`,

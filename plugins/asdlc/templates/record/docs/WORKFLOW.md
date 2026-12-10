@@ -44,6 +44,4 @@ failed or could not run, and what remains unverified.
 asdlc owns the task workflow: the Supervisor → Lead → Peer roles, briefs,
 handoffs, and the two human gates in the asdlc block of `AGENTS.md`. Every
 epic has a plan in `plans/active/`. Patterns and templates are references for
-that work. The repository-harness skills (`onboard-repository`,
-`audit-onboarding-proposal`, `encode-invariant`, `improve-harness`,
-`engineering-wisdom`) run when a person or the Supervisor asks for them.
+that work.

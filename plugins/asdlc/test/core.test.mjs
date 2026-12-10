@@ -1,4 +1,4 @@
-// Tests encode the product contract in SPEC.md §3, §6.2, §7.2, §8.
+// Tests encode the product contract: done means UAT evidence, scopes, stop gates.
 // Each test names the rule it protects so a failure says which promise broke.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,16 @@ import {
   decideStop,
   scopeDecision,
   resolveRole,
+  claimBrief,
 } from "../lib/core.mjs";
+
+// A native Peer subagent that claimed brief `id` of `epic` with `scope`.
+function peerOn(dir, epic, id, scope = ["src/auth/**"]) {
+  mkdirSync(join(dir, "docs/handoffs", epic), { recursive: true });
+  writeFileSync(join(dir, "docs/handoffs", epic, `${id}.brief.json`), JSON.stringify({ id, epic, outcome: "o", why: "w", write_scope: scope, acceptance_evidence: "t" }));
+  claimBrief(dir, { agentId: "P1", epic, brief: id });
+  return { agent_type: "asdlc:peer", agent_id: "P1" };
+}
 
 function repo() {
   const dir = mkdtempSync(join(tmpdir(), "asdlc-"));
@@ -134,13 +143,13 @@ test("stop gate: inactive outside an asdlc project (plugin must not disturb othe
 
 test("stop gate: a peer cannot stop without a valid handoff for its brief", () => {
   const r = repo();
-  const env = { ASDLC_ROLE: "peer", ASDLC_BRIEF: "B-1", ASDLC_EPIC: "login" };
-  const d1 = decideStop({ projectDir: r.dir, input: { hook_event_name: "Stop", session_id: "s1" }, env });
+  const peer = peerOn(r.dir, "login", "B-1");
+  const d1 = decideStop({ projectDir: r.dir, input: { ...peer, hook_event_name: "Stop", session_id: "s1" } });
   assert.equal(d1.block, true);
   assert.match(d1.reason, /submit_handoff|handoff/);
   mkdirSync(join(r.dir, "docs/handoffs/login"), { recursive: true });
   writeFileSync(join(r.dir, "docs/handoffs/login/B-1.handoff.json"), JSON.stringify(goodHandoff));
-  const d2 = decideStop({ projectDir: r.dir, input: { hook_event_name: "Stop", session_id: "s1" }, env });
+  const d2 = decideStop({ projectDir: r.dir, input: { ...peer, hook_event_name: "Stop", session_id: "s1" } });
   assert.equal(d2.block, false);
 });
 
@@ -156,8 +165,9 @@ test("stop gate: a feature claimed uat-passed needs complete UAT at the current 
 
 test("stop gate: after the loop budget the gate escalates instead of blocking forever", () => {
   const r = repo();
-  const env = { ASDLC_ROLE: "peer", ASDLC_BRIEF: "B-9", ASDLC_EPIC: "login", ASDLC_GATE_BUDGET: "2" };
-  const call = () => decideStop({ projectDir: r.dir, input: { hook_event_name: "Stop", session_id: "s3", stop_hook_active: true }, env });
+  const peer = peerOn(r.dir, "login", "B-9");
+  const env = { ASDLC_GATE_BUDGET: "2" };
+  const call = () => decideStop({ projectDir: r.dir, input: { ...peer, hook_event_name: "Stop", session_id: "s3", stop_hook_active: true }, env });
   assert.equal(call().block, true);
   assert.equal(call().block, true);
   const third = call();
@@ -170,9 +180,9 @@ test("stop gate: after the loop budget the gate escalates instead of blocking fo
 
 test("scope: a peer may write inside its write_scope only", () => {
   const r = repo();
-  const env = { ASDLC_ROLE: "peer", ASDLC_WRITE_SCOPE: "src/auth/**,test/auth/**" };
-  assert.equal(scopeDecision({ projectDir: r.dir, env, filePath: join(r.dir, "src/auth/login.ts") }).allow, true);
-  assert.equal(scopeDecision({ projectDir: r.dir, env, filePath: join(r.dir, "src/billing/pay.ts") }).allow, false);
+  const input = peerOn(r.dir, "login", "B-1", ["src/auth/**", "test/auth/**"]);
+  assert.equal(scopeDecision({ projectDir: r.dir, input, filePath: join(r.dir, "src/auth/login.ts") }).allow, true);
+  assert.equal(scopeDecision({ projectDir: r.dir, input, filePath: join(r.dir, "src/billing/pay.ts") }).allow, false);
 });
 
 test("scope: nobody but the uat-verifier tool path writes evidence directly", () => {

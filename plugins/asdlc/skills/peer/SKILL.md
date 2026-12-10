@@ -5,13 +5,13 @@ description: Use when acting as an asdlc Peer, implementer or reviewer working o
 
 # Peer
 
-You own one brief: one outcome inside one write scope, until your handoff is decided. Your Lead owns everything around it. You never spawn agents, never edit outside your scope, and never accept your own work. `../poteto-mode/worker.md` is your contract; read it first if your kickoff did not already make you.
+You own one brief: one outcome inside one write scope, until your handoff is decided. Your Lead owns everything around it. You never spawn agents, never edit outside your scope, and never accept your own work. `../engine/worker.md` is your contract; read it first if your kickoff did not already make you.
 
 ## Steps
 
-1. **Claim.** Use the CLI path your prompt gives (`.asdlc/bin/asdlc` when none is given). If `ASDLC_BRIEF` is not set in your environment, run `<CLI> brief claim <epic> <brief-id>`; it prints the brief and binds your write scope. Writes outside the scope are refused by a hook. You may be in your own git worktree on your own branch: that is where you commit.
+1. **Claim.** Use the CLI path your prompt gives (`.asdlc/bin/asdlc` when none is given). Run `<CLI> brief claim <epic> <brief-id>`; it prints the brief and binds your write scope. Writes outside the scope are refused by a hook. You may be in your own git worktree on your own branch: that is where you commit.
 
-2. **Build test-first.** Before changing code you have not worked in, run **how** (`../how/SKILL.md`) on it; before changing code whose reason you do not know, **why**. For each behaviour in the outcome, write the test that fails without it, watch it go red, make it green (**tdd**). A test earns its place by failing when the behaviour breaks and surviving refactors. For design choices use the Principles index in `../poteto-mode/SKILL.md` and read the leaf `../principle-<title>/SKILL.md` you apply; name a principle in the handoff when it changed a decision. On `.ts` files follow **typescript-best-practices**.
+2. **Build test-first.** Before changing code you have not worked in, run **how** (`../how/SKILL.md`) on it; before changing code whose reason you do not know, **why**. For each behaviour in the outcome, write the test that fails without it, watch it go red, make it green (**tdd**). A test earns its place by failing when the behaviour breaks and surviving refactors. For design choices use the Principles index in `../engine/SKILL.md` and read the leaf `../principle-<title>/SKILL.md` you apply; name a principle in the handoff when it changed a decision. On `.ts` files follow **typescript-best-practices**.
 
 3. **Prove it and commit.** Run the brief's `acceptance_evidence` check against the real artifact and keep the output. Commit per task: the brief's changes in one commit (or a short series) whose message starts with the brief id, e.g. `B-3: reject wrong password with a visible error`, and follows Commits in AGENTS.md: the body says why, what you decided and rejected, and what you verified; `Refs:` names the AC ids. The handoff names that commit's SHA; submit refuses a SHA that is not a commit or paths with uncommitted changes.
 

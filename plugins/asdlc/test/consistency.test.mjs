@@ -1,6 +1,6 @@
-// Who is calling, and what that caller may do, must come out the same whichever
-// runtime launched it (native subagent, Paseo agent, or a subagent inside a Paseo
-// agent), so a role's skill never hits a guard meant for a different role.
+// Who is calling, and what that caller may do, must come out the same for the main
+// session and for every subagent, so a role's skill never hits a guard meant for
+// a different role.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ function proj() {
 const write = (d, input, env, rel) => scopeDecision({ projectDir: d, input, env, filePath: join(d, rel) }).allow;
 const bash = (d, input, env, command) => bashDecision({ projectDir: d, input: { ...input, tool_input: { command } }, env }).allow;
 
-test("a subagent is the role it was spawned as, even inside a Paseo agent with another role", () => {
+test("a subagent is the role it was spawned as, whatever ASDLC_ROLE its parent carried", () => {
   const { d } = proj();
   const verifier = { agent_type: "asdlc:uat-verifier", agent_id: "v1" };
   assert.equal(bash(d, verifier, { ASDLC_ROLE: "supervisor" }, ".asdlc/bin/asdlc evidence record --feature f --ac AC-f-1"), true);
@@ -33,18 +33,10 @@ test("a subagent is the role it was spawned as, even inside a Paseo agent with a
   assert.equal(bash(d, reviewer, { ASDLC_ROLE: "lead" }, ".asdlc/bin/asdlc handoff decide auth B-1 accept --reason x"), false);
 });
 
-test("a Paseo Lead launched with its epic's scope is held to it", () => {
+test("a claim made under ASDLC_AGENT_ID binds the CLI caller that has no subagent id", () => {
   const { d } = proj();
-  const env = { ASDLC_ROLE: "lead", ASDLC_EPIC: "auth", ASDLC_WRITE_SCOPE: "src/auth/**" };
-  assert.equal(write(d, {}, env, "src/auth/a.ts"), true);
-  assert.equal(write(d, {}, env, "docs/plans/active/auth.md"), true);
-  assert.equal(write(d, {}, env, "other/y.ts"), false);
-});
-
-test("a claim made under ASDLC_AGENT_ID binds a Paseo Lead that has no subagent id", () => {
-  const { d } = proj();
-  claimBrief(d, { agentId: "paseo-lead-1", epic: "auth", brief: "epic" });
-  const env = { ASDLC_ROLE: "lead", ASDLC_AGENT_ID: "paseo-lead-1" };
+  claimBrief(d, { agentId: "lead-1", epic: "auth", brief: "epic" });
+  const env = { ASDLC_ROLE: "lead", ASDLC_AGENT_ID: "lead-1" };
   assert.equal(write(d, {}, env, "src/auth/a.ts"), true);
   assert.equal(write(d, {}, env, "other/y.ts"), false);
 });
