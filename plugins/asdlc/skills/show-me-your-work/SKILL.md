@@ -1,6 +1,6 @@
 ---
 name: show-me-your-work
-description: "Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision (what, why, evidence, result). Local by default; commit it when a reviewer needs the trail to trust the result. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away."
+description: "Use when work is long-running or unattended and a reviewer needs the decision trail to trust the result, or for /show-me-your-work."
 ---
 
 # Show me your work
@@ -42,9 +42,7 @@ A run is one agent conversation, including its later turns and any summary of it
 
 ## Where it lives
 
-By default the log is a working artifact, not committed. Keep it at `decisions.tsv` in the work dir, or `.audit/<task-slug>.tsv` when several efforts run at once, and leave it out of git.
-
-Commit it only when the work is ambitious enough that a reviewer needs the trail to trust the result.
+Under asdlc the log is part of the record: the Lead keeps it at `docs/plans/active/<epic>.decisions.tsv` and commits it with the plan. Outside an asdlc epic, keep it at `decisions.tsv` in the work dir and commit it when a reviewer needs the trail to trust the result.
 
 ## Rules
 

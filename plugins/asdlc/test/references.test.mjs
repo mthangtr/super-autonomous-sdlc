@@ -43,3 +43,27 @@ test("asdlc init's record templates are the docs the AGENTS block points at", ()
     assert.ok(existsSync(join(ROOT, "templates/record", f)), `${f} is installed by init`);
   }
 });
+
+function* skillFiles(base = join(ROOT, "skills")) {
+  for (const e of readdirSync(base, { withFileTypes: true })) {
+    const p = join(base, e.name);
+    if (e.isDirectory()) yield* skillFiles(p);
+    else if (e.name.endsWith(".md")) yield p;
+  }
+}
+
+test("no skill, agent or template names a removed step, tool or syntax", () => {
+  const STALE = /Opening a PR|\*\*Babysit\*\*|\*\*Shipping\*\*|control skill|submit_handoff|explicitly invokes `\$|Use only when the user explicitly|\/deslop|generalPurpose|run_in_background/;
+  const files = [...skillFiles(), ...readdirSync(join(ROOT, "agents")).map((f) => join(ROOT, "agents", f)), join(ROOT, "templates/agents-block.md")];
+  const hits = files.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => STALE.test(l) ? `${f.slice(ROOT.length + 1)}:${i + 1}` : null).filter(Boolean));
+  assert.deepEqual(hits, []);
+});
+
+test("every skill description says when to use it", () => {
+  const bad = readdirSync(join(ROOT, "skills")).filter((n) => existsSync(join(ROOT, "skills", n, "SKILL.md"))).filter((n) => {
+    const fm = readFileSync(join(ROOT, "skills", n, "SKILL.md"), "utf8").split("---")[1] ?? "";
+    const d = /description:\s*(?:>-?\s*)?["']?\s*(.*)/.exec(fm)?.[1] ?? "";
+    return !(n.startsWith("principle-") ? /^Apply (when|to|before|after|during)\b/ : /^Use (when|for|to|before|after)\b/).test(d.trim());
+  });
+  assert.deepEqual(bad, []);
+});

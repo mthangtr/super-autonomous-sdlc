@@ -1,6 +1,6 @@
 ---
 name: maintain-verification-skill
-description: "Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one commit of proven corrections. Use when a project's verify skill may have drifted from the app, or for /maintain-verification-skill."
+description: "Use when a project's verify skill may have drifted from the app, or for /maintain-verification-skill."
 ---
 
 # Maintain a verification skill

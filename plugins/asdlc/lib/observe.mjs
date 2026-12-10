@@ -54,7 +54,7 @@ export function observe(projectDir) {
       if (h.escalation && h.escalation !== "none" && !h.decision) add("unanswered-escalation", "high", epic, `${id} escalated ${h.escalation} with no Lead decision`);
       else if (h.status === "done" && !h.decision) add("pending-decision", "info", epic, `${id} handoff awaits ACCEPT/REJECT`);
       if (h.decision?.decision === "accept") {
-        if (isAncestor(dir, h.candidate?.sha) === false) add("accepted-not-integrated", "medium", epic, `${id} accepted at ${String(h.candidate.sha).slice(0, 7)} but not merged into HEAD`);
+        if (isAncestor(dir, h.candidate?.sha) === false) add("accepted-not-integrated", "high", epic, `${id} accepted at ${String(h.candidate.sha).slice(0, 7)} but not merged into HEAD`);
         questions.push({ id: `${epic}/${id}/accept-evidence`, question: `Does this ACCEPT reason cite a verification command the Lead reran and what it observed, rather than restating the Peer's claim? Reason: ${JSON.stringify(h.decision.reason)}` });
       }
     }

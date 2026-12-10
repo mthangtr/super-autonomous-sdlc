@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing.
+description: "Use when prose will be read by the human (a spec, a gate message, a report) and must read as written by a person."
 ---
 
 # Unslop

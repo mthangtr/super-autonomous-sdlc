@@ -1,6 +1,6 @@
 ---
 name: encode-invariant
-description: Use only when the user explicitly invokes `$encode-invariant`. Convert accepted repository rules into native mechanical validation with positive and negative proof. Do not infer policy from conventions, code patterns, tests, defaults, or undocumented preferences.
+description: "Use when an accepted rule (spec, decision) should be enforced by a test, type, lint or check with positive and negative proof."
 ---
 
 # Encode Invariant
