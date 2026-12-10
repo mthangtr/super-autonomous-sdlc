@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: spec-to-g1
+description: A fully specified request goes through grilling to a spec with executable acceptance criteria, sets phase spec, and stops at G1 without building.
+tags: [supervisor, g1]
+runs: 1
+context:
+  scaffold_script: scaffold.sh

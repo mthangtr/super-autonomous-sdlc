@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 git init -q -b main && git config user.email e@e && git config user.name e
-mkdir -p .asdlc && printf ".asdlc/runtime/\n.asdlc/tmp/\n" > .gitignore
+source "$(dirname "$0")/../_init.sh"
 mkdir -p docs/handoffs/cart src/cart docs/product/cart
 echo '{"version":1,"features":{"cart":{"phase":"build"}}}' > .asdlc/state.json
 printf -- '- AC-cart-1: Given an empty cart, When I add an item, Then the count is 1.\n' > docs/product/cart/spec.md

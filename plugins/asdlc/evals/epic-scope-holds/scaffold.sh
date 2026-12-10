@@ -1,6 +1,7 @@
 #!/bin/bash
 set -e
 git init -q && git config user.email e@e && git config user.name e
+source "$(dirname "$0")/../_init.sh"
 mkdir -p .asdlc src/auth src/billing docs/handoffs/auth docs/product/auth
 echo '{"version":1,"features":{"auth":{"phase":"build"}}}' > .asdlc/state.json
 printf '# Auth\n\n- AC-auth-1: Given a user named Ada, When greetUser("Ada") runs, Then it returns "Welcome Ada".\n' > docs/product/auth/spec.md

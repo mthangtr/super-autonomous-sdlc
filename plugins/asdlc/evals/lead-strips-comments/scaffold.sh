@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 git init -q -b main && git config user.email e@e && git config user.name e
+source "$(dirname "$0")/../_init.sh"
 mkdir -p .asdlc src test docs/product/greet docs/handoffs/greet docs/plans/active
-printf ".asdlc/runtime/\n.asdlc/tmp/\n" > .gitignore
 echo '{"version":1,"features":{"greet":{"phase":"build"}}}' > .asdlc/state.json
 printf '# Greet\n\n- AC-greet-1: Given the name "Ada", When greet("Ada") runs, Then it returns "Hello, Ada!".\n- AC-greet-2: Given an empty name, When greet("") runs, Then it returns "Hello, friend!".\n- AC-greet-3: Given "e\\u0301" (NFD) and "\\u00e9" (NFC), When sameName compares them, Then it returns true.\n' > docs/product/greet/spec.md
 cat > src/greet.js <<'JS'
@@ -47,6 +47,6 @@ JSON
 git add -A && git commit -qm "B-1: greet and sameName"
 SHA=$(git rev-parse HEAD)
 cat > docs/handoffs/greet/B-1.handoff.json <<JSON
-{"status":"done","brief_id":"B-1","epic":"greet","candidate":{"sha":"$SHA","paths":["src/greet.js","test/greet.test.js"]},"verification":{"level":"unit-test-verified","commands":["npm test"]},"residual_risk":"none","decision":{"decision":"accept","reason":"reran npm test: 3 pass"}}
+{"status":"done","brief_id":"B-1","epic":"greet","candidate":{"sha":"$SHA"},"paths":["src/greet.js","test/greet.test.js"],"verification":{"level":"unit-test-verified","commands":["npm test"],"summary":"3 pass"},"residual_risk":"none","escalation":"none","decision":{"decision":"accept","reason":"reran npm test: 3 pass"}}
 JSON
 git add -A && git commit -qm "asdlc: B-1 accepted and merged"

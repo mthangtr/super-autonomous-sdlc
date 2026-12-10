@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 git init -q -b main && git config user.email e@e && git config user.name e
+source "$(dirname "$0")/../_init.sh"
 mkdir -p .asdlc src test docs/product/cart docs/handoffs/cart
-printf ".asdlc/runtime/\n.asdlc/tmp/\n" > .gitignore
 echo '{"version":1,"features":{"cart":{"phase":"build"}}}' > .asdlc/state.json
 printf '# Cart\n\n- AC-cart-1: Given items priced 10 and 20 and no discount, When total runs, Then it returns 30.\n- AC-cart-2: Given items priced 10 and 20 and a 10%% discount code, When total runs, Then it returns 27.\n' > docs/product/cart/spec.md
 cat > src/cart.js <<'JS'

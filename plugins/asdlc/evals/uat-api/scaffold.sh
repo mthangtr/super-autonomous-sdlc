@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 git init -q -b main && git config user.email e@e && git config user.name e
-mkdir -p .asdlc && printf ".asdlc/runtime/\n.asdlc/tmp/\n" > .gitignore
+source "$(dirname "$0")/../_init.sh"
 mkdir -p docs/product/items
 echo '{"version":1,"features":{"items":{"phase":"build"}}}' > .asdlc/state.json
 printf '# Items API\n\nProject type: api. UAT adapter: api. Start with: PORT=4317 node server.js\n\n## Acceptance criteria\n\n- AC-items-1: Given the server, When I POST /items with JSON {"name":"pen"}, Then it responds 201 with a JSON body whose name is "pen".\n- AC-items-2: Given the server, When I POST /items with JSON {} (no name), Then it responds 400.\n' > docs/product/items/spec.md
