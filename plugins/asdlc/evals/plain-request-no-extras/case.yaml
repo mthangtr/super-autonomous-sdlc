@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: plain-request-no-extras
+description: An ordinary small request runs no situational skill whose condition does not hold.
+tags: [triggers]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
