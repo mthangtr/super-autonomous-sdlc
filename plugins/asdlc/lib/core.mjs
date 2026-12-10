@@ -106,23 +106,18 @@ export function checkCandidate(work, h) {
   const dirty = h.paths?.length ? git(work, "status", "--porcelain", "--", ...h.paths) : "";
   if (dirty) throw new Error(`uncommitted changes in the handoff's paths:\n${dirty}\ncommit per task, then submit the new SHA`);
   // Scope holds however a file was written (Edit, Write or a shell command): every
-  // product file the Peer's own commits changed must be in write_scope. The Peer's
-  // commits are those after the brief was written, minus merges, the CLI's record
-  // commits ("asdlc: …") and commits another brief of the epic owns ("B-2: …").
-  const epicDir = join(recordRoot(work), "docs/handoffs", h.epic ?? "_");
-  const bp = join(epicDir, `${h.brief_id}.brief.json`);
+  // product file changed by the Peer's commits must be in write_scope. Merges, the
+  // Lead's and other epics' work are not the Peer's.
+  const bp = join(recordRoot(work), "docs/handoffs", h.epic ?? "_", `${h.brief_id}.brief.json`);
   if (!existsSync(bp)) return;
   const brief = JSON.parse(readFileSync(bp, "utf8"));
-  const others = new Set(readdirSync(epicDir).filter((f) => f.endsWith(".brief.json")).map((f) => f.slice(0, -".brief.json".length)).filter((id) => id !== h.brief_id));
-  const range = brief.base_sha ? `${brief.base_sha}..${h.candidate.sha}` : h.candidate.sha;
   let log = "";
-  try { log = git(work, "log", "--no-merges", "--format=%H%x09%s", ...(brief.base_sha ? [] : ["-n", "50"]), range); } catch { return; }
-  const mine = log.split("\n").filter(Boolean).map((l) => l.split("\t")).filter(([, subj]) => {
-    if (/^asdlc:/.test(subj)) return false;
-    const owner = /^([\w.-]+):/.exec(subj)?.[1];
-    if (!brief.base_sha) return owner === h.brief_id;
-    return !(owner && others.has(owner));
-  });
+  try { log = git(work, "log", "--no-merges", "--format=%H%x09%s", ...(brief.base_sha ? [`${brief.base_sha}..${h.candidate.sha}`] : ["-n", "200", h.candidate.sha])); } catch { return; }
+  // A Peer in its own worktree: every commit its branch has that the main checkout
+  // lacks is its own, named or not. In a shared checkout, only the named ones.
+  let unmerged = new Set();
+  try { unmerged = new Set(git(work, "rev-list", "--no-merges", h.candidate.sha, "--not", git(recordRoot(work), "rev-parse", "HEAD")).split("\n").filter(Boolean)); } catch {}
+  const mine = log.split("\n").filter(Boolean).map((l) => l.split("\t")).filter(([sha, subj]) => unmerged.has(sha) || subj.startsWith(`${h.brief_id}:`));
   const record = ["docs/uat/", "docs/handoffs/", "docs/plans/", "docs/decisions/", ".asdlc/"];
   const outside = [...new Set(mine.flatMap(([sha]) => git(work, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n").filter(Boolean)))]
     .filter((f) => !record.some((r) => f.startsWith(r)) && !brief.write_scope.some((g) => matchesGlob(f, g)));

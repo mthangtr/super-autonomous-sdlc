@@ -301,3 +301,15 @@ test("an open escalation does not let a Lead leave a Peer still running", () => 
   t.run(["escalate", "auth", "--kind", "BLOCKED", "--reason", "x"], { ASDLC_ROLE: "lead" });
   assert.equal(decideStop({ projectDir: t.d, input: { ...lead, session_id: "e3" } }).block, true);
 });
+
+test("a Peer in its own worktree cannot slip an out-of-scope file in under an unnamed commit", () => {
+  const t = twoBriefs();
+  const wt = mkdtempSync(join(tmpdir(), "wt-"));
+  t.git("worktree", "add", "-q", "-b", "peer/b-1", wt);
+  const g = (...a) => execFileSync("git", a, { cwd: wt, stdio: "pipe" }).toString().trim();
+  mkdirSync(join(wt, "other"), { recursive: true }); writeFileSync(join(wt, "other/evil.js"), "1"); g("add", "-A"); g("commit", "-qm", "wip");
+  mkdirSync(join(wt, "src/auth/a"), { recursive: true }); writeFileSync(join(wt, "src/auth/a/x.js"), "1"); g("add", "-A"); g("commit", "-qm", "B-1: do it");
+  const r = t.submit("B-1", g("rev-parse", "HEAD"));
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /other\/evil\.js/);
+});
