@@ -7,6 +7,24 @@ description: Use when writing or reading an asdlc brief, handoff or UAT evidence
 
 The repo is the record. Briefs, handoffs and evidence are JSON written only through the `asdlc` CLI, which validates them; `asdlc --help` lists every command. Hooks refuse direct edits to `docs/uat/`, `docs/handoffs/` and `.asdlc/state.json`.
 
+## SLP: who owns what
+
+asdlc runs SLP (Supervisor – Lead – Peer). Roles are authority, not personas.
+
+| Role | Owns | Talks to |
+|---|---|---|
+| Human | goals, priorities, trade-offs; G1 and G2 | Supervisor |
+| Supervisor | intent: the spec, cross-epic drift, escalations it is allowed to settle | human, Leads; a Peer only to ask, never to redirect |
+| Lead | one epic's shared state (`docs/plans/active/<epic>.md`), the split into briefs, every accept/reject, integration | Supervisor, its Peers |
+| Peer | one brief's write scope until its handoff is decided | its Lead, through the handoff |
+
+- A scope that is changing has exactly one owner until an explicit handoff. Nobody else edits it; a bug found there is a DEPENDENCY_REQUEST to its owner.
+- The right to challenge is not a duty to challenge. A REOPEN_REQUEST needs evidence; without it, build what the brief asks.
+- A change of direction lands in the Lead's plan before any brief that depends on it, whoever raised it.
+- Escalation runs Peer → Lead → Supervisor → human. Each level settles what its authority covers and sends up only what changes the goal, the cost or an approved decision.
+- A challenge ends in a decision (change the plan, or keep it with a reason), not in an open argument.
+- A report stands alone: the reader must not need the writer's transcript to act on it.
+
 ## Brief (down: Supervisor → Lead, Lead → Peer)
 
 ```json

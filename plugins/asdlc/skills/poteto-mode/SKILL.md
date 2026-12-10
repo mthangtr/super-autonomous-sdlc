@@ -1,14 +1,13 @@
 ---
 name: poteto-mode
-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.
-disable-model-invocation: true
+description: The asdlc Lead's engine (forked from pstack's poteto-mode) - playbooks, deliberate delegation to Peers, unslopped prose, simple code, verified work. Use when acting as an asdlc Lead, or for /asdlc:poteto-mode.
 icon: crown
 color: yellow
 ---
 
 # Poteto mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt. These skills were written for Cursor; read `references/runtime.md` once per session and map any Cursor name with it (native Claude Code or Paseo).
+Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every Peer kickoff. These skills were written for Cursor; read `references/runtime.md` once per session and map any Cursor name with it (native Claude Code or Paseo).
 
 ## Non-negotiables
 
@@ -17,7 +16,7 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a subagent or a Paseo agent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent, whether a subagent or a Paseo agent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the epic and brief id (the brief carries the goal), plus this file's absolute path.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
@@ -83,9 +82,15 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+**Delegation follows SLP.** The agent running this skill is the Lead: it runs the playbook, holds the shared state on disk (the epic's plan and decision log), and owns integration. Work a playbook step hands off goes to a Peer, never to an ad-hoc helper:
 
-**Defaults for every spawn** (`Agent` natively, `paseo run` under Paseo; fields per `references/runtime.md`). Background, write-capable unless the step is read-only, file pointers not inlined context, and an explicit model per role, Paseo agents included. `/setup-pstack` writes `~/.claude/rules/pstack-models.md`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `general-purpose`, because `poteto-agent` defaults to Opus. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
+- Write an asdlc brief (`../protocol/SKILL.md`) with the goal and why, the constraints that truly bind, and your current design labelled challengeable. Do not pre-solve: a brief that fixes the hypothesis, the method and the output so the Peer can only confirm or reject narrows the human's goal to your guess.
+- One owner per changing scope. Write scopes never overlap; a scope stays its Peer's until its handoff is decided.
+- Spawn the Peer as the `asdlc:lead` skill's Runtime section says (`subagent_type: "asdlc:peer"` natively, `paseo run` under Paseo). Its kickoff starts with the worker.md line above.
+- Results come back as a handoff, never as chat. Rerun its evidence, then accept or reject it with `asdlc handoff decide`. A `REOPEN_REQUEST` is answered on its evidence: change the plan, or keep it and say why.
+- Read-only helpers (an Explore pass, a judge, an interrogate reviewer) write nothing outside `.asdlc/tmp/`, so they need no brief. Routed skills (`interrogate`, `swarm`, `arena`) set their own seat type: use `asdlc:reviewer` for a read-only seat and `asdlc:peer` with a brief for a seat that writes.
+
+**Defaults for every spawn** (`Agent` natively, `paseo run` under Paseo; fields per `references/runtime.md`). Background, write-capable unless the step is read-only, file pointers not inlined context, and an explicit model per role, Paseo agents included. `/setup-pstack` writes `~/.claude/rules/pstack-models.md`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model`. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
 
 - Code, prose, and judgment: `opus xhigh`.
 - Trivial mechanical edits: `opus high`.

@@ -17,7 +17,8 @@ These skills were written for Cursor (pstack, see `UPSTREAM.md` at the plugin ro
 | Cursor | native `Agent` | `paseo run` |
 | --- | --- | --- |
 | `subagent_type: generalPurpose` | `general-purpose` | plain run |
-| `poteto-agent`, `comment-sicko` | `asdlc:poteto-agent`, `asdlc:comment-sicko` | prompt starts `Read <plugin>/agents/<name>.md and act as it.` |
+| `poteto-agent` (pstack's delegate) | `asdlc:peer` with a brief; under SLP a delegate that writes is a Peer | the Lead skill's Paseo Peer command |
+| `comment-sicko` | `asdlc:comment-sicko` | prompt starts `Read <plugin>/agents/comment-sicko.md and act as it.` |
 | `readonly: true` | `Explore`, and the brief says "do not edit files"; check `git status` after | `--mode plan` where the provider has it, plus the same sentence |
 | `environment: "cloud"` | `isolation: "worktree"`; name the branch or commit to check out | `--new-workspace worktree --base <ref>` |
 | `environment: "local"` | omit | omit |

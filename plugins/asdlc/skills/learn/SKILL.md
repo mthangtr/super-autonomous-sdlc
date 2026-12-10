@@ -13,6 +13,6 @@ Lessons are for the next agent, so each one must change what that agent does.
 
 3. **Write each lesson as the behaviour to adopt**, specific enough to act on: "Assert the exact output string an AC quotes, not a substring" rather than "test better". Add it with `.asdlc/bin/asdlc learn add --section <Testing|Briefs|UAT|Environment|Process> --lesson "<behaviour>" --evidence "<handoff id, AC id or file>"`. 
 
-   A cause seen in two or more signals is a mistake class: run `asdlc:correct` on it. It writes `docs/decisions/encode-<slug>.md` with the check that makes the mistake impossible (architecture, type, a lint whose error names the fix, or a test), where it lives and the error text, and it goes through the fast path (spec, G1, one Lead). The lesson then points at the decision.
+   A cause seen in two or more signals is a mistake class: run **correct** (`../correct/SKILL.md`) on it to choose the check that makes the mistake impossible (architecture, type, a lint whose error names the fix, or a test). Record that choice as `docs/decisions/encode-<slug>.md` from `docs/templates/decision.md`: the check, where it lives and the error text. Building it goes through the fast path (spec, G1, one Lead), which may use **encode-invariant** for the guard and its positive and negative proof. The lesson then points at the decision.
 
 4. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.

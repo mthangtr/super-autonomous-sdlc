@@ -164,3 +164,13 @@ test("handoff wait returns when every brief has a handoff, and times out otherwi
   handoff(d);
   assert.equal(run(["handoff", "wait", "auth", "--timeout", "1"]).status, 0);
 });
+
+test("every role can write its scratch files, where the skills tell it to stage briefs and handoffs", () => {
+  const { d } = briefed();
+  claimBrief(d, { agentId: "P1", epic: "auth", brief: "B-1" });
+  const peer = { agent_type: "asdlc:peer", agent_id: "P1" };
+  assert.equal(write(d, peer, {}, ".asdlc/tmp/B-1.handoff.json"), true, "Peer stages its handoff");
+  assert.equal(write(d, lead, {}, ".asdlc/tmp/B-2.brief.json"), true, "Lead stages a brief");
+  assert.equal(write(d, {}, {}, ".asdlc/tmp/epic.brief.json"), true, "Supervisor stages an epic brief");
+  assert.equal(write(d, peer, {}, "other/y.ts"), false, "scratch does not widen the real scope");
+});

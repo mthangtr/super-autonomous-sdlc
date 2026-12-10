@@ -10,7 +10,7 @@ Turn an accepted rule into a focused guard without creating new product policy.
 ## 1. Read The Owners
 
 Read applicable `AGENTS.md`, `docs/WORKFLOW.md`, and the complete
-[encoding pattern](../../../docs/patterns/encoding-invariants.md). Locate the
+encoding pattern at `docs/patterns/encoding-invariants.md` in the project (`asdlc init` installs it). Locate the
 repository's product or technical authority and its native validation owner.
 
 ## 2. Pass The Authority Gate

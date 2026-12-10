@@ -384,7 +384,7 @@ function escalate(dir, role, ctx, reason) {
 // ---------- write scope ----------
 
 const ROLE_SCOPES = {
-  supervisor: ["docs/product/**", "docs/decisions/**"],
+  supervisor: ["docs/product/**", "docs/decisions/**", ".asdlc/tmp/**"],
   "uat-verifier": [".asdlc/tmp/**"],
   reviewer: [".asdlc/tmp/**"],
   "comment-sicko": [],
@@ -408,7 +408,7 @@ export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
   let scope = role ? ROLE_SCOPES[role] : [".asdlc/tmp/**"];
   if (role === "peer" || role === "lead") {
     const ctx = briefContext(dir, input, env);
-    if (ctx?.scope) scope = role === "lead" ? [...ctx.scope, "docs/plans/**", "docs/decisions/**"] : ctx.scope;
+    if (ctx?.scope) scope = [...ctx.scope, ".asdlc/tmp/**", ...(role === "lead" ? ["docs/plans/**", "docs/decisions/**"] : [])];
     else return { allow: false, reason: `claim your brief first: \`.asdlc/bin/asdlc brief claim <epic> <${role === "lead" ? "epic" : "brief-id"}>\` binds your write_scope` };
   }
   if (scope.some((g) => matchesGlob(rel, g))) return { allow: true };

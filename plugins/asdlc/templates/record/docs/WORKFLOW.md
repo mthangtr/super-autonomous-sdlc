@@ -39,9 +39,11 @@ A plan, checklist, or completion message is not behavior-level proof. A checked-
 CI job does not prove it ran or blocks merging. Report what was exercised, what
 failed or could not run, and what remains unverified.
 
-## Optional Resources
+## Workflow
 
-Only invoke a Harness skill when the user explicitly requests it. Installation
-makes skills available; it does not activate them. Patterns and templates are
-references for requested work. Harness does not classify tasks, require plans,
-route requests to skills, or govern the consumer's workflow.
+asdlc owns the task workflow: the Supervisor → Lead → Peer roles, briefs,
+handoffs, and the two human gates in the asdlc block of `AGENTS.md`. Every
+epic has a plan in `plans/active/`. Patterns and templates are references for
+that work. The repository-harness skills (`onboard-repository`,
+`audit-onboarding-proposal`, `encode-invariant`, `improve-harness`,
+`engineering-wisdom`) run when a person or the Supervisor asks for them.

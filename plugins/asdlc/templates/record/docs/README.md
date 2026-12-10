@@ -1,40 +1,30 @@
 # Documentation Map
 
-Start with the smallest authoritative surface.
+Start with the smallest authoritative surface. This repository is built by the asdlc Supervisor → Lead → Peer run; the repository is its system of record (layout from repository-harness).
 
 ## Current Product
 
 - `WORKFLOW.md`: repository understanding, missing capabilities, authority,
   and evidence.
-- `ARCHITECTURE.md`: current product, code, state, update, and ownership
-  boundaries.
-- `HARNESS.md`: product principles and installed-core model.
-- `product/`: current product behavior and installation contract.
-- `decisions/`: lasting choices future work must inherit.
-- `plans/`: optional locations for plans requested by the user or consumer workflow.
+- `product/<feature>/spec.md`: approved intent and acceptance criteria
+  (`AC-<feature>-<n>`), one folder per feature.
+- `decisions/`: lasting choices future work must inherit, from
+  `templates/decision.md`.
+- `plans/active/<epic>.md`: each epic's plan and shared state, from
+  `templates/exec-plan.md`, with its decision log `<epic>.decisions.tsv`;
+  moved to `plans/completed/` when the feature is delivered.
+- `handoffs/<epic>/`: briefs and handoffs, written only by the asdlc CLI.
+- `uat/<feature>/<sha>/`: acceptance evidence, written only by the asdlc CLI.
 - [`patterns/encoding-invariants.md`](patterns/encoding-invariants.md): turn
   accepted architecture, reliability, security, and quality rules into native
   mechanical validation.
-- `templates/`: optional decision, plan, runbook, and Harness-improvement
-  structures.
+- `templates/`: decision, plan, runbook, and improvement structures.
 
-## Consumer-Owned Truth
+Add the project's own architecture and runbooks here as they come to exist;
+`asdlc status` shows where every feature stands.
 
-The consumer's README, product documents, architecture, code, tests, CI,
-runtime signals, and application behavior remain authoritative. Harness does
-not overwrite those with upstream product assumptions.
+## Project-Owned Truth
 
-## Source Repository
-
-- Root `README.md`: product overview, installation, maintenance, EOL, and
-  development.
-- `crates/harness/`: safe core installer/updater.
-- `scripts/`: platform bootstrap, release, and validation entrypoints.
-- `tests/`: behavior ownership and repository contract.
-
-## History
-
-The former SQLite control plane, protocol v1, story packets, migration evidence,
-and compatibility documentation are preserved by Git history and immutable
-`harness-cli-v*` tags. They are intentionally absent from the current tree so
-search and agent retrieval return current product authority.
+The project's README, product documents, architecture, code, tests, CI,
+runtime signals, and application behavior remain authoritative. asdlc does
+not overwrite a file the project already has.

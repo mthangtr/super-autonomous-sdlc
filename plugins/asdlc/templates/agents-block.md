@@ -1,11 +1,11 @@
 <!-- ASDLC:BEGIN -->
 ## asdlc
 
-This repo is built by the asdlc Supervisor → Lead → Peer pipeline. The repo is the record:
+This repo is built by the asdlc Supervisor → Lead → Peer (SLP) run. The repo is the record; `docs/README.md` maps it and `docs/WORKFLOW.md` covers authority, missing capabilities and evidence:
 
 - Intent and acceptance criteria: `docs/product/<feature>/spec.md` (ids `AC-<feature>-<n>`)
-- Lasting decisions: `docs/decisions/NNNN-*.md`
-- Contract plans: `docs/plans/active/`, moved to `docs/plans/completed/` when done
+- Lasting decisions: `docs/decisions/NNNN-*.md`, from `docs/templates/decision.md`
+- Epic plans, each epic's shared state: `docs/plans/active/<epic>.md` from `docs/templates/exec-plan.md`, with `<epic>.decisions.tsv`; moved to `docs/plans/completed/` when done
 - Briefs and handoffs: `docs/handoffs/<epic>/` (written only through `asdlc brief write` / `asdlc handoff submit`)
 - UAT evidence: `docs/uat/<feature>/<sha>/` (written only through `asdlc evidence record`)
 - Pipeline state: `asdlc status`
@@ -17,6 +17,7 @@ A feature is done when every acceptance criterion is VERIFIED by an independent 
 - Priority: the approved spec > accepted decisions > tests > existing code. When sources conflict, follow the higher one and report the conflict.
 - Existing code is not proof a pattern is intended.
 - A solution named in a task is a candidate, not a requirement. If evidence shows it does not serve the outcome, stop and report with the evidence.
+- A scope that is changing has one owner until its handoff is decided. Do not edit another owner's scope; ask its owner through your Lead.
 
 ### Writing code
 
