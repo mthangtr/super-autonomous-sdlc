@@ -86,7 +86,7 @@ Every task is a commit: a Peer commits its brief's changes with the brief id in 
 
 ## Phases
 
-grill → spec → spec-approved (G1) → decompose → build → verify → uat → uat-passed → delivered (G2). `.asdlc/bin/asdlc phase set` refuses uat-passed without complete UAT and delivered without the human's recorded acceptance.
+grill → spec → spec-approved (G1) → build → uat-passed → delivered (G2). `.asdlc/bin/asdlc phase set` refuses uat-passed without complete UAT and delivered without the human's recorded acceptance. `spec-approved` records `g1_sha` and `human_at`; a G2 reject (`asdlc accept … --decision reject`) puts the feature back to `build` by itself.
 
 ## Observer and lessons
 

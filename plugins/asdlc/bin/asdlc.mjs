@@ -225,7 +225,8 @@ switch (cmd) {
     if (phase === "delivered" && !existsSync(core.acceptancePath(dir, feature))) fail(`no G2 acceptance for ${feature}: the human must accept the UAT demo first (asdlc accept)`);
     const s = core.readState(dir);
     s.features ??= {};
-    s.features[feature] = { ...(s.features[feature] ?? {}), phase, updated_at: new Date().toISOString() };
+    const now = new Date().toISOString();
+    s.features[feature] = { ...(s.features[feature] ?? {}), phase, updated_at: now, ...(phase === "spec-approved" ? { g1_sha: core.codeSha(dir), human_at: now } : {}) };
     core.writeState(dir, s);
     core.commitRecord(dir, [".asdlc/state.json"], `asdlc: ${feature} → ${phase}`);
     out(`${feature} → ${phase}`);
@@ -241,8 +242,15 @@ switch (cmd) {
     if (f.decision === "accept" && !u.complete) fail(`cannot accept: UAT incomplete (${u.problems.join("; ")})`);
     const p = core.acceptancePath(dir, feature);
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, JSON.stringify({ decision: f.decision, note: f.note, sha: u.sha, at: new Date().toISOString() }, null, 2) + "\n");
-    core.commitRecord(dir, [p], `asdlc: G2 ${f.decision} ${feature}`);
+    const now = new Date().toISOString();
+    writeFileSync(p, JSON.stringify({ decision: f.decision, note: f.note, sha: u.sha, at: now }, null, 2) + "\n");
+    // A rejected demo reopens the feature: left at uat-passed, the next product
+    // commit would make every agent's stop gate report incomplete UAT.
+    const s = core.readState(dir);
+    s.features ??= {};
+    s.features[feature] = { ...(s.features[feature] ?? {}), human_at: now, updated_at: now, ...(f.decision === "reject" ? { phase: "build" } : {}) };
+    core.writeState(dir, s);
+    core.commitRecord(dir, [p, ".asdlc/state.json"], `asdlc: G2 ${f.decision} ${feature}`);
     out(p);
     break;
   }

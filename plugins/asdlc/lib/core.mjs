@@ -17,7 +17,7 @@ export const LEVELS = [
 export const ESCALATIONS = ["none", "REOPEN_REQUEST", "DEPENDENCY_REQUEST", "BLOCKED"];
 export const FAILURE_CLASSES = ["cap-hit", "env", "network", "tool-error", "unknown"];
 export const VERDICTS = ["VERIFIED", "NOT VERIFIED", "INCONCLUSIVE"];
-export const PHASES = ["grill", "spec", "spec-approved", "decompose", "build", "verify", "uat", "uat-passed", "delivered"];
+export const PHASES = ["grill", "spec", "spec-approved", "build", "uat-passed", "delivered"];
 
 // Paths only the asdlc CLI writes. Edit/Write tools are refused here so the
 // record cannot be hand-edited into a pass.

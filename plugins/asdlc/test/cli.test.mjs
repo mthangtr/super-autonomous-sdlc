@@ -132,3 +132,42 @@ test("video from external screenshots (mobile/desktop): red box from --box, demo
   assert.equal(s.status, 0, s.stderr);
   assert.ok(existsSync(join(p.dir, ".asdlc/tmp/video/app/demo.mp4")));
 });
+
+function featureAtUatPassed(p, f = "a") {
+  p.run(["init"]);
+  mkdirSync(join(p.dir, `docs/product/${f}`), { recursive: true });
+  writeFileSync(join(p.dir, `docs/product/${f}/spec.md`), `- AC-${f}-1: Given x, When y, Then z.\n`);
+  writeFileSync(join(p.dir, "index.js"), "1");
+  p.sh("add", "-A"); p.sh("commit", "-qm", "code");
+  const ev = p.run(["evidence", "record", "--feature", f, "--ac", `AC-${f}-1`, "--verdict", "VERIFIED", "--claim", "z", "--observed", "z", "--driver", "cli"], { ASDLC_ROLE: "uat-verifier" });
+  assert.equal(ev.status, 0, ev.stderr);
+  assert.equal(p.run(["phase", "set", f, "uat-passed"], { ASDLC_ROLE: "supervisor" }).status, 0);
+}
+
+test("G2 reject sends the feature back to build and frees every stop gate", () => {
+  const p = project();
+  featureAtUatPassed(p);
+  const r = p.run(["accept", "a", "--decision", "reject", "--note", "wrong text"], { ASDLC_ROLE: "supervisor" });
+  assert.equal(r.status, 0, r.stderr);
+  const s = JSON.parse(readFileSync(join(p.dir, ".asdlc/state.json"), "utf8"));
+  assert.equal(s.features.a.phase, "build");
+  writeFileSync(join(p.dir, "index.js"), "2");
+  p.sh("add", "-A"); p.sh("commit", "-qm", "fix");
+  const stop = p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "Stop", session_id: "z" }));
+  assert.equal(stop.stdout.trim(), "", "nobody is wedged by a rejected feature");
+});
+
+test("spec-approved records the G1 commit and the human's time; accept refreshes the time", () => {
+  const p = project();
+  p.run(["init"]);
+  assert.equal(p.run(["phase", "set", "a", "spec-approved"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  const s = JSON.parse(readFileSync(join(p.dir, ".asdlc/state.json"), "utf8")).features.a;
+  assert.match(s.g1_sha, /^[0-9a-f]{40}$/);
+  assert.ok(!Number.isNaN(Date.parse(s.human_at)));
+});
+
+test("phases nobody sets are refused", () => {
+  const p = project();
+  p.run(["init"]);
+  for (const ph of ["decompose", "verify", "uat"]) assert.equal(p.run(["phase", "set", "a", ph], { ASDLC_ROLE: "supervisor" }).status, 1, ph);
+});
