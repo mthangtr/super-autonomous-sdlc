@@ -85,6 +85,16 @@ switch (cmd) {
     for (const d of ["docs/product", "docs/decisions", "docs/plans/active", "docs/plans/completed", "docs/handoffs", "docs/uat"])
       mkdirSync(join(dir, d), { recursive: true });
     if (!core.isActive(dir)) core.writeState(dir, { version: 1, features: {} });
+    // The repository-harness record (map, workflow, templates); a file the project already has wins.
+    const record = join(ROOT, "templates/record");
+    const installed = [];
+    for (const rel of require_fs.readdirSync(record, { recursive: true })) {
+      const src = join(record, rel), dst = join(dir, rel);
+      if (require_fs.statSync(src).isDirectory() || existsSync(dst)) continue;
+      mkdirSync(dirname(dst), { recursive: true });
+      require_fs.copyFileSync(src, dst);
+      installed.push(rel);
+    }
     const gi = join(dir, ".gitignore");
     const line = ".asdlc/runtime/";
     if (!existsSync(gi) || !readFileSync(gi, "utf8").includes(line)) writeFileSync(gi, (existsSync(gi) ? readFileSync(gi, "utf8") : "") + `\n${line}\n.asdlc/tmp/\n.asdlc/bin/\n.asdlc/lib/\n.asdlc/templates/\n.asdlc/observer/\n`);
@@ -96,7 +106,7 @@ switch (cmd) {
     writeFileSync(agents, `${managed.trimEnd()}\n\n${block.trim()}\n`.trimStart());
     const claude = join(dir, "CLAUDE.md");
     if (!existsSync(claude)) writeFileSync(claude, "@AGENTS.md\n");
-    g("add", ...(fresh ? ["-A"] : ["AGENTS.md", "CLAUDE.md", ".gitignore", ".asdlc/state.json"]));
+    g("add", ...(fresh ? ["-A"] : ["AGENTS.md", "CLAUDE.md", ".gitignore", ".asdlc/state.json", ...installed]));
     const commit = (...pre) => g(...pre, "commit", "-qm", "asdlc: init");
     try { if (g("diff", "--cached", "--name-only")) { try { commit(); } catch { commit("-c", "user.name=asdlc", "-c", "user.email=asdlc@localhost"); } } }
     catch (e) { fail(`initialised, but the init commit failed: ${e.message}`); }

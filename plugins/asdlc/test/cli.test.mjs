@@ -50,6 +50,18 @@ test("init gives every project the shared rules once, and re-init upgrades them 
   assert.match(t, /Never delete, weaken or skip a test/);
 });
 
+test("init lays down the repository-harness record, and never overwrites a file the project already has", () => {
+  const p = project();
+  mkdirSync(join(p.dir, "docs"), { recursive: true });
+  writeFileSync(join(p.dir, "docs/README.md"), "# our own map\n");
+  assert.equal(p.run(["init"]).status, 0);
+  for (const f of ["docs/WORKFLOW.md", "docs/templates/exec-plan.md", "docs/templates/decision.md", "docs/patterns/encoding-invariants.md", "docs/plans/active/README.md"])
+    assert.ok(existsSync(join(p.dir, f)), `${f} installed`);
+  assert.equal(readFileSync(join(p.dir, "docs/README.md"), "utf8"), "# our own map\n", "the project's own file wins");
+  const tracked = execFileSync("git", ["ls-files", "docs"], { cwd: p.dir }).toString();
+  assert.match(tracked, /docs\/templates\/exec-plan\.md/, "the record is committed by init");
+});
+
 test("hook stop emits a block decision Claude Code understands", () => {
   const p = project();
   p.run(["init"]);
