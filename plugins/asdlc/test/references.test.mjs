@@ -75,7 +75,7 @@ test("the 17 restored skills are present", () => {
 });
 
 test("no upstream project name anywhere in the plugin", () => {
-  const NAMES = /pstack|poteto|repository-harness|cursor-team-kit|\.cursor\/|Lauren Tan|hoangnb24|HARNESS:BEGIN|\.harness-core/i;
+  const NAMES = /pstack|poteto|repository-harness|cursor-team-kit|cursor-skill|\.cursor\/|Lauren Tan|hoangnb24|HARNESS:BEGIN|\.harness-core|\bpaseo\b/i;
   const hits = [];
   const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) {
     const p = join(d, e.name);

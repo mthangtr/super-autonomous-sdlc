@@ -407,7 +407,11 @@ function escalate(dir, role, ctx, reason) {
   }
   const escDir = join(dir, ".asdlc/escalations");
   mkdirSync(escDir, { recursive: true });
-  writeFileSync(join(escDir, `${Date.now()}-${role ?? "unknown"}.json`), JSON.stringify({ role, brief: ctx?.brief ?? null, reason }, null, 2));
+  const ep = join(escDir, `${ctx?.epic ?? "none"}-${Date.now()}.json`);
+  writeFileSync(ep, JSON.stringify({ epic: ctx?.epic ?? null, kind: "BLOCKED", by: role ?? "unknown", brief: ctx?.brief ?? null, reason, at: new Date().toISOString() }, null, 2) + "\n");
+  const written = [ep];
+  if (ctx?.brief && ["peer", "uat-verifier"].includes(role) && existsSync(handoffPath(dir, ctx.epic, ctx.brief))) written.push(handoffPath(dir, ctx.epic, ctx.brief));
+  commitRecord(dir, written, `asdlc: gate escalation (${role ?? "unknown"}${ctx?.brief ? ` ${ctx.brief}` : ""})`);
 }
 
 // ---------- write scope ----------
@@ -454,6 +458,8 @@ const PRIVILEGED = [
   { re: /\bbrief\s+claim\b/, roles: ["peer", "reviewer", "uat-verifier", "lead"] },
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+retry\b/, roles: ["lead"] },
+  { re: /\bbrief\s+withdraw\b/, roles: ["lead"] },
+  { re: /\bhandoff\s+submit\b/, roles: ["peer", "uat-verifier"] },
   { re: /\bescalate\s+answer\b/, roles: ["supervisor"] },
   { re: /\bonboard\s+mark\b/, roles: ["supervisor"] },
   { re: /\bescalate\s+(?!answer\b)\S/, roles: ["lead", "peer", "uat-verifier"] },

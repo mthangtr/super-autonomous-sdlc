@@ -467,6 +467,8 @@ and treat the pass as failed. Do not repair or erase user-owned changes.
 
 ## Later Pass: Apply Approved Items
 
+Under asdlc the Supervisor runs only the read-only pass; approved items are applied by a maintenance epic (`asdlc:supervisor`, Maintenance epics) whose brief carries the exact approved patches.
+
 Apply only when the user approves the exact displayed patch wording.
 
 1. Re-read applicable instructions and capture current Git state.

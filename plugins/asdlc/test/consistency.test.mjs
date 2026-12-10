@@ -326,3 +326,26 @@ test("gates hold: only the Supervisor sets phases, a Peer brief needs an epic, a
   t.run(["escalate", "auth", "--kind", "BLOCKED", "--reason", "peer asks"], { ASDLC_ROLE: "peer" });
   assert.equal(decideStop({ projectDir: t.d, input: { ...lead, session_id: "g1" } }).block, true, "a Peer's escalation is the Lead's to answer, not a way out");
 });
+
+test("a Lead can withdraw a brief whose Peer never handed off; only Peers submit handoffs", () => {
+  const t = twoBriefs();
+  claimBrief(t.d, { agentId: "L1", epic: "auth", brief: "epic" });
+  assert.equal(bash(t.d, lead, {}, ".asdlc/bin/asdlc handoff submit .asdlc/tmp/x.json"), false, "a Lead cannot hand off for a Peer");
+  const r = t.run(["brief", "withdraw", "auth", "B-1", "--reason", "Peer died; re-scoping"], { ASDLC_ROLE: "lead" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(t.submit("B-2", t.work("src/auth/b/x.js", "B-2: w")).status, 0);
+  t.run(["handoff", "decide", "auth", "B-2", "accept", "--reason", "ok"], { ASDLC_ROLE: "lead" });
+  assert.equal(decideStop({ projectDir: t.d, input: { ...lead, session_id: "w1" } }).block, false);
+  assert.match(readFileSync(join(t.d, "docs/handoffs/auth/B-1.handoff.json"), "utf8"), /re-scoping/);
+});
+
+test("the stop gate's own escalation is committed and names its epic", () => {
+  const p = proj();
+  claimBrief(p.d, { agentId: "P1", epic: "auth", brief: "epic" });
+  writeFileSync(join(p.d, "docs/handoffs/auth/B-1.brief.json"), JSON.stringify({ id: "B-1", epic: "auth", outcome: "o", why: "w", write_scope: ["src/**"], acceptance_evidence: "t" }));
+  p.git("add", "-A"); p.git("commit", "-qm", "asdlc: brief B-1");
+  claimBrief(p.d, { agentId: "P2", epic: "auth", brief: "B-1" });
+  const peer = { agent_type: "asdlc:peer", agent_id: "P2", session_id: "gb", stop_hook_active: true };
+  for (let i = 0; i < 3; i++) decideStop({ projectDir: p.d, input: peer, env: { ASDLC_GATE_BUDGET: "2" } });
+  assert.equal(p.git("status", "--porcelain", "--", ".asdlc/escalations", "docs/handoffs"), "", "nothing left uncommitted");
+});

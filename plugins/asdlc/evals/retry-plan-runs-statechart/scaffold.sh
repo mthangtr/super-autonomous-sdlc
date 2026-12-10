@@ -9,5 +9,5 @@ cat > docs/handoffs/upload/epic.brief.json <<'JSON'
 {"id":"epic","epic":"upload","feature":"upload","outcome":"AC-upload-1 and AC-upload-2 hold","why":"uploads must survive flaky networks","mandatory_constraints":["at most 3 attempts in total"],"write_scope":["src/upload/**","test/upload/**"],"acceptance_evidence":"a test per AC, red before and green after"}
 JSON
 export CLAUDE_PROJECT_DIR="$PWD"
-node "$ASDLC_PLUGIN/bin/asdlc.mjs" phase set upload build >/dev/null
+for ph in grill spec spec-approved build; do ASDLC_ROLE=supervisor node "$ASDLC_PLUGIN/bin/asdlc.mjs" phase set upload $ph >/dev/null; done
 git add -A && git commit -qm "upload: spec approved, epic briefed"

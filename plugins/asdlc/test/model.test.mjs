@@ -39,6 +39,7 @@ function world() {
   // Another epic's Lead, to check it is never held by f1.
   file("docs/handoffs/e2/epic.brief.json", JSON.stringify({ id: "epic", epic: "e2", feature: "f2", outcome: "o", why: "w", write_scope: ["src/f2/**"], acceptance_evidence: "t" }));
   git("add", "-A"); git("commit", "-qm", "asdlc: e2");
+  ok(["phase", "set", "f1", "grill"], "supervisor");
   return { d, git, run, ok, file, commit, brief, ids: { b1: "b1", b2: "b2" }, rescopes: 0 };
 }
 
@@ -73,6 +74,7 @@ function apply(w, name) {
     case "humanReject": return w.ok(["accept", "f1", "--decision", "reject", "--note", "no"], "supervisor");
     case "deliver": return arg === "f1" ? w.ok(["phase", "set", "f1", "delivered"], "supervisor") : undefined; // f2 lives in the model only
     case "fixAfterReject": return w.commit("src/fix.js", "fix after G2");
+    case "backToBuild": return w.ok(["phase", "set", "f1", "build"], "supervisor");
     case "otherWork": return w.commit("src/f2/y.js", "f2 work");
     default: throw new Error(`no CLI mapping for ${name}`);
   }

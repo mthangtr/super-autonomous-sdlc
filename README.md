@@ -95,9 +95,9 @@ Rules that matter are checked by hooks and the CLI, not left to prompts:
 
 | Rule | Mechanism |
 |---|---|
-| No "done" without proof | `Stop`/`SubagentStop` hooks block a Peer with no valid handoff, and anyone while a feature claims `uat-passed` or `delivered` without complete evidence and your recorded G2 acceptance. After a loop budget the gate escalates instead of blocking forever. |
+| No "done" without proof | `Stop`/`SubagentStop` hooks block a Peer with no valid handoff, a Lead while a brief of its epic is open, and the Supervisor while a feature sits at `uat-passed` with evidence older than the code. `phase set` moves a feature only along the pipeline (G1 cannot be skipped), refuses `uat-passed` without complete UAT and `delivered` without the human's accept at that commit. After a loop budget the stop gate escalates instead of blocking forever. |
 | Evidence binds to the code | UAT records carry the code SHA and artifact checksums; a new product commit invalidates older evidence. |
-| Stay in scope | `PreToolUse` hooks limit a Peer to its brief's write scope, and a Lead's briefs to its epic's scope. |
+| Stay in scope | `PreToolUse` hooks limit every role's file writes to its scope; the CLI keeps a Lead's briefs inside its epic's scope and checks each Peer commit at `handoff submit`. |
 | The record cannot be hand-edited | Direct edits or shell writes to `docs/uat/`, `docs/handoffs/`, `.asdlc/state.json` and the installed CLI are refused. |
 | Roles are real | `evidence record`, `accept`, `handoff decide`, `phase set`, `brief write/retry`, `escalate` and `onboard mark` are bound to the caller's actual role; a self-declared `ASDLC_ROLE=` is refused. Only the Supervisor moves a phase. |
 | Commit per task | `handoff submit` refuses a SHA that is not a commit, paths with uncommitted changes, or a Peer commit that touched files outside its brief's write scope (however they were written). |
@@ -112,7 +112,7 @@ Rules that matter are checked by hooks and the CLI, not left to prompts:
 ```
 asdlc init                                  set up .asdlc/ and the docs layout
 asdlc status                                phases, UAT progress, andon
-asdlc brief write <file> | claim <epic> <id> | retry <epic> <id>
+asdlc brief write <file> | claim <epic> <id> | retry <epic> <id> | withdraw <epic> <id> --reason R
 asdlc handoff submit <file> | decide <epic> <brief> accept|reject --reason <text>
 asdlc evidence record --feature F --ac AC-F-n --verdict V --claim C --observed O --driver D [--artifact path]...
 asdlc uat status <feature>                  exits 0 only when every AC is VERIFIED at the current code SHA

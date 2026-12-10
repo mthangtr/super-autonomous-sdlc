@@ -25,11 +25,13 @@ test("full happy path: init → spec → UAT evidence → G2 accept → delivere
   writeFileSync(join(p.dir, "docs/product/todo/spec.md"), "- AC-todo-1: Given..., When..., Then...\n");
   writeFileSync(join(p.dir, "index.js"), "1");
   p.sh("add", "-A"); p.sh("commit", "-qm", "c");
+  for (const ph of ["grill", "spec", "spec-approved", "build"]) assert.equal(p.run(["phase", "set", "todo", ph]).status, 0, ph);
   assert.equal(p.run(["phase", "set", "todo", "delivered"]).status, 1, "cannot jump to delivered");
   const ev = p.run(["evidence", "record", "--feature", "todo", "--ac", "AC-todo-1", "--verdict", "VERIFIED", "--claim", "add works", "--observed", "item shown", "--driver", "web"], { ASDLC_ROLE: "uat-verifier" });
   assert.equal(ev.status, 0, ev.stderr);
   assert.equal(p.run(["uat", "status", "todo"]).status, 0);
   assert.equal(p.run(["accept", "todo", "--decision", "accept", "--note", "looks right"], { ASDLC_ROLE: "lead" }).status, 1, "only supervisor records G2");
+  assert.equal(p.run(["phase", "set", "todo", "uat-passed"]).status, 0);
   assert.equal(p.run(["phase", "set", "todo", "delivered"]).status, 1, "no G2 yet");
   assert.equal(p.run(["accept", "todo", "--decision", "accept", "--note", "looks right"], { ASDLC_ROLE: "supervisor" }).status, 0);
   assert.equal(p.run(["phase", "set", "todo", "delivered"]).status, 0);
@@ -141,6 +143,7 @@ function featureAtUatPassed(p, f = "a") {
   p.sh("add", "-A"); p.sh("commit", "-qm", "code");
   const ev = p.run(["evidence", "record", "--feature", f, "--ac", `AC-${f}-1`, "--verdict", "VERIFIED", "--claim", "z", "--observed", "z", "--driver", "cli"], { ASDLC_ROLE: "uat-verifier" });
   assert.equal(ev.status, 0, ev.stderr);
+  for (const ph of ["grill", "spec", "spec-approved", "build"]) p.run(["phase", "set", f, ph], { ASDLC_ROLE: "supervisor" });
   assert.equal(p.run(["phase", "set", f, "uat-passed"], { ASDLC_ROLE: "supervisor" }).status, 0);
 }
 
@@ -160,6 +163,7 @@ test("G2 reject sends the feature back to build and frees every stop gate", () =
 test("spec-approved records the G1 commit and the human's time; accept refreshes the time", () => {
   const p = project();
   p.run(["init"]);
+  for (const ph of ["grill", "spec"]) p.run(["phase", "set", "a", ph], { ASDLC_ROLE: "supervisor" });
   assert.equal(p.run(["phase", "set", "a", "spec-approved"], { ASDLC_ROLE: "supervisor" }).status, 0);
   const s = JSON.parse(readFileSync(join(p.dir, ".asdlc/state.json"), "utf8")).features.a;
   assert.match(s.g1_sha, /^[0-9a-f]{40}$/);
@@ -219,4 +223,34 @@ test("a feature waiting at G2 does not block the stop of another feature's agent
   const stop = (input) => p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "SubagentStop", session_id: "q", ...input })).stdout.trim();
   assert.equal(stop({ agent_type: "asdlc:lead", agent_id: "L9" }), "", "a Lead of another epic stops");
   assert.match(p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "Stop", session_id: "q2" })).stdout, /uat-passed/, "the Supervisor still sees its stale G2");
+});
+
+test("phases move only along the pipeline, and an epic brief needs an approved spec", () => {
+  const p = project();
+  p.run(["init"]);
+  const sup = (args) => p.run(args, { ASDLC_ROLE: "supervisor" });
+  assert.equal(sup(["phase", "set", "f", "grill"]).status, 0);
+  assert.notEqual(sup(["phase", "set", "f", "build"]).status, 0, "G1 cannot be skipped");
+  const e = join(p.dir, ".asdlc/e.json");
+  writeFileSync(e, JSON.stringify({ id: "epic", epic: "e", feature: "f", outcome: "o", why: "w", write_scope: ["src/**"], acceptance_evidence: "t" }));
+  assert.notEqual(sup(["brief", "write", e]).status, 0, "no epic before G1");
+  assert.equal(sup(["phase", "set", "f", "spec"]).status, 0);
+  assert.equal(sup(["phase", "set", "f", "spec-approved"]).status, 0);
+  assert.equal(sup(["brief", "write", e]).status, 0);
+  assert.equal(sup(["phase", "set", "f", "build"]).status, 0);
+  const m = join(p.dir, ".asdlc/m.json");
+  writeFileSync(m, JSON.stringify({ id: "epic", epic: "maint-docs", feature: "maint-docs", outcome: "o", why: "w", write_scope: ["docs/**"], acceptance_evidence: "t" }));
+  assert.equal(sup(["brief", "write", m]).status, 0, "a maintenance epic has no spec");
+});
+
+test("the human's G2 decision for a commit is final, and stale evidence at G2 goes back to build", async () => {
+  const p = project();
+  featureAtUatPassed(p);
+  assert.equal(p.run(["accept", "a", "--decision", "reject", "--note", "wrong colour"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  assert.equal(p.run(["phase", "set", "a", "uat-passed"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  const again = p.run(["accept", "a", "--decision", "accept", "--note", "ok"], { ASDLC_ROLE: "supervisor" });
+  assert.notEqual(again.status, 0);
+  const { acceptancePath } = await import("../lib/core.mjs");
+  assert.match(readFileSync(acceptancePath(p.dir, "a"), "utf8"), /wrong colour/);
+  assert.equal(p.run(["phase", "set", "a", "build"], { ASDLC_ROLE: "supervisor" }).status, 0, "uat-passed can go back to build to rerun UAT");
 });

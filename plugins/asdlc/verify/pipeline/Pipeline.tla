@@ -60,7 +60,8 @@ Answer == esc = "open" /\ ~LeadBlocked /\ esc' = "answered" /\ UNCHANGED <<phase
 Built == \A b \in Briefs : brief[b] = "accepted"
 Evidence == phase["f1"] = "build" /\ Built /\ ~fresh["f1"] /\ fresh' = [fresh EXCEPT !["f1"] = TRUE] /\ UNCHANGED <<phase, acc, brief, attempts, esc, overwritten, deliveredWith>>
 UatPassed == phase["f1"] = "build" /\ fresh["f1"] /\ phase' = [phase EXCEPT !["f1"] = "uatPassed"] /\ UNCHANGED <<fresh, acc, brief, attempts, esc, overwritten, deliveredWith>>
-HumanAccept == phase["f1"] = "uatPassed" /\ fresh["f1"] /\ acc' = [acc EXCEPT !["f1"] = "accept"] /\ UNCHANGED <<phase, fresh, brief, attempts, esc, overwritten, deliveredWith>>
+HumanAccept == phase["f1"] = "uatPassed" /\ fresh["f1"] /\ acc["f1"] = "none" /\ acc' = [acc EXCEPT !["f1"] = "accept"] /\ UNCHANGED <<phase, fresh, brief, attempts, esc, overwritten, deliveredWith>>
+BackToBuild == phase["f1"] = "uatPassed" /\ phase' = [phase EXCEPT !["f1"] = "build"] /\ UNCHANGED <<fresh, acc, brief, attempts, esc, overwritten, deliveredWith>>
 HumanReject ==
   /\ phase["f1"] = "uatPassed" /\ acc["f1"] = "none"
   /\ acc' = [acc EXCEPT !["f1"] = "reject"]
@@ -80,7 +81,7 @@ Done == phase["f1"] = "delivered" /\ phase["f2"] = "delivered"
 Next ==
   \/ Spec1 \/ ApproveG1 \/ StartBuild
   \/ \E b \in Briefs : Write(b) \/ Submit(b) \/ AcceptB(b) \/ RejectB(b) \/ Retry(b) \/ Rescope(b)
-  \/ Escalate \/ Answer \/ Evidence \/ UatPassed \/ HumanAccept \/ HumanReject \/ Deliver \/ FixAfterReject \/ OtherWork \/ DeliverF2
+  \/ Escalate \/ Answer \/ Evidence \/ UatPassed \/ HumanAccept \/ BackToBuild \/ HumanReject \/ Deliver \/ FixAfterReject \/ OtherWork \/ DeliverF2
   \/ (Done /\ UNCHANGED vars)
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(Next)

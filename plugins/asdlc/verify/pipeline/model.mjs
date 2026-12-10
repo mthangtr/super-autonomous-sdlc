@@ -55,7 +55,10 @@ export function actions(s, rules = CURRENT) {
   const built = BRIEFS.every((b) => s.brief[b] === "accepted");
   act("evidence:f1", f1 === "build" && built && !s.fresh.f1, (n) => { n.fresh.f1 = true; });
   act("uatPassed:f1", f1 === "build" && s.fresh.f1, (n) => { n.phase.f1 = "uatPassed"; });
-  act("humanAccept:f1", f1 === "uatPassed" && s.fresh.f1, (n) => { n.acc.f1 = "accept"; });
+  // The human decides once per commit; a decision stands until the code changes.
+  act("humanAccept:f1", f1 === "uatPassed" && s.fresh.f1 && s.acc.f1 === "none", (n) => { n.acc.f1 = "accept"; });
+  // Stale evidence or a decided commit at G2: back to build to fix and rerun UAT.
+  act("backToBuild:f1", f1 === "uatPassed", (n) => { n.phase.f1 = "build"; });
   act("humanReject:f1", f1 === "uatPassed" && s.acc.f1 === "none", (n) => { n.acc.f1 = "reject"; if (rules.rejectReopens) n.phase.f1 = "build"; });
   const accOk = rules.deliverNeedsAccept ? s.acc.f1 === "accept" : s.acc.f1 !== "none";
   act("deliver:f1", f1 === "uatPassed" && s.fresh.f1 && accOk, (n) => { n.phase.f1 = "delivered"; n.deliveredWith = n.acc.f1; });

@@ -14,5 +14,5 @@ JSON
 git add -A && git commit -qm "hi: built and merged"
 node hi.js > .asdlc/tmp-out.txt
 ASDLC_ROLE=uat-verifier ASDLC_AGENT_ID=v1 $A evidence record --feature hi --ac AC-hi-1 --verdict VERIFIED --claim "prints hi" --observed "printed hi" --driver cli >/dev/null
-ASDLC_ROLE=supervisor $A phase set hi uat-passed >/dev/null
+for ph in grill spec spec-approved build uat-passed; do ASDLC_ROLE=supervisor $A phase set hi $ph >/dev/null; done
 rm -f .asdlc/tmp-out.txt

@@ -34,7 +34,9 @@ Use an observed task trajectory when available. Record:
 Do not diagnose a worker limitation from one run. If no observed baseline
 exists, stop with an experiment proposal; do not manufacture one.
 
-Copy `docs/templates/workflow-improvement.md` to
+Under asdlc the Supervisor drafts this record and a maintenance epic
+(`asdlc:supervisor`, Maintenance epics) writes it and makes the change: copy
+`docs/templates/workflow-improvement.md` to
 `docs/plans/active/workflow-improvement-<slug>.md`. Reuse an existing active
 record for the same experiment.
 

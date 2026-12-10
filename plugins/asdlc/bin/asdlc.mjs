@@ -42,6 +42,7 @@ const HELP = `asdlc <command>
   validate <brief|handoff> <file>        check a JSON file against its schema
   brief write <file>                     validate and store a brief (Lead/Supervisor)
   brief retry <epic> <id>                new brief id for a rejected brief (Lead)
+  brief withdraw <epic> <id> --reason R  close a brief whose Peer never handed off (Lead)
   escalate <epic> --kind K --reason R    raise REOPEN_REQUEST|DEPENDENCY_REQUEST|BLOCKED (Lead/Peer)
   escalate answer <file> --reason R      answer an escalation (Supervisor)
   triggers [--role R] [--json]           skills whose trigger condition holds now
@@ -147,6 +148,22 @@ switch (cmd) {
       try { out(core.claimBrief(dir, { agentId: env.ASDLC_AGENT_ID, epic, brief: id })); } catch (e) { fail(e.message); }
       break;
     }
+    if (sub === "withdraw") {
+      // A brief whose Peer died or was never spawned is closed by the Lead, with a reason
+      // the record keeps; the outcome is re-scoped with a new brief.
+      if (role() !== "lead") fail("only the Lead withdraws a brief");
+      const f = flags(rest);
+      const [epic, id] = f._;
+      const bp = join(dir, "docs/handoffs", epic ?? "", `${id}.brief.json`);
+      const hp = join(dir, "docs/handoffs", epic ?? "", `${id}.handoff.json`);
+      if (!epic || !id || !existsSync(bp) || typeof f.reason !== "string") fail("usage: brief withdraw <epic> <brief-id> --reason <text>");
+      if (existsSync(hp)) fail(`${id} already has a handoff; decide it instead`);
+      const now = new Date().toISOString();
+      writeFileSync(hp, JSON.stringify({ status: "blocked", brief_id: id, epic, candidate: { sha: core.headSha(work) }, paths: [], verification: { level: "verifier-blocked", commands: [], summary: "withdrawn by the Lead" }, residual_risk: f.reason, escalation: "BLOCKED", withdrawn: true, decision: { decision: "reject", reason: f.reason, at: now } }, null, 2) + "\n");
+      core.commitRecord(dir, [hp], `asdlc: withdraw ${epic}/${id}`);
+      out(`withdrew ${id}`);
+      break;
+    }
     if (sub === "retry") {
       // A retry is a new brief id, so the stop gate and handoff wait track it and the
       // rejected handoff (and its reason, which learn reads) stays as it was.
@@ -172,6 +189,7 @@ switch (cmd) {
     const errs = core.validate("brief", b);
     if (errs.length) fail(errs.join("\n"));
     if (!b.epic) fail("the brief needs an `epic` field: it decides where the brief is filed and which epic scope bounds it");
+    if (b.id === "epic" && !b.epic.startsWith("maint-") && !["spec-approved", "build"].includes(core.readState(dir).features?.[b.feature]?.phase)) fail(`epic ${b.epic}: feature ${b.feature} has no approved spec (G1) yet; a maintenance epic is named maint-*`);
     try { core.checkBriefAuthority(dir, b, role()); } catch (e) { fail(e.message); }
     const epic = b.epic;
     if (b.id !== "epic") b.base_sha ??= core.headSha(work);
@@ -252,6 +270,9 @@ switch (cmd) {
     const [feature, phase] = rest;
     if (sub !== "set" || !core.PHASES.includes(phase)) fail(`usage: phase set <feature> <${core.PHASES.join("|")}>`);
     if (role() && role() !== "supervisor") fail("only the Supervisor sets a feature's phase");
+    const NEXT = { undefined: ["grill"], grill: ["spec"], spec: ["grill", "spec-approved"], "spec-approved": ["spec", "build"], build: ["uat-passed"], "uat-passed": ["build", "delivered"], delivered: [] };
+    const from = core.readState(dir).features?.[feature]?.phase;
+    if (from !== phase && !NEXT[from].includes(phase)) fail(`${feature} is at ${from ?? "no phase"}; it can move to ${NEXT[from].join(" or ") || "nothing (delivered is final)"}, not ${phase}`);
     if (phase === "uat-passed" || phase === "delivered") {
       const u = core.uatStatus(dir, feature);
       if (!u.complete) fail(`UAT incomplete for ${feature}: ${u.problems.join("; ")}`);
@@ -279,6 +300,7 @@ switch (cmd) {
     const u = core.uatStatus(dir, feature);
     if (f.decision === "accept" && !u.complete) fail(`cannot accept: UAT incomplete (${u.problems.join("; ")})`);
     const p = core.acceptancePath(dir, feature);
+    if (existsSync(p)) fail(`the human already decided ${feature} at this commit (${JSON.parse(readFileSync(p, "utf8")).decision}); change the code and rerun UAT before asking again`);
     mkdirSync(dirname(p), { recursive: true });
     const now = new Date().toISOString();
     writeFileSync(p, JSON.stringify({ decision: f.decision, note: f.note, sha: u.sha, at: now }, null, 2) + "\n");
