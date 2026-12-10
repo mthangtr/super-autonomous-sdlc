@@ -267,7 +267,7 @@ export function checkBriefAuthority(dir, b, role) {
     return;
   }
   const ep = join(dir, "docs/handoffs", epic, "epic.brief.json");
-  if (!existsSync(ep)) return;
+  if (!existsSync(ep)) throw new Error(`epic ${epic} has no epic brief: the Supervisor writes it first, and every Peer brief lives inside one`);
   const epicScope = JSON.parse(readFileSync(ep, "utf8")).write_scope ?? [];
   if (!scopeWithin(b.write_scope, epicScope)) {
     throw new Error(`write_scope ${b.write_scope.join(", ")} is outside epic ${epic} (${epicScope.join(", ")}). Work outside the epic goes back to the Supervisor as a DEPENDENCY_REQUEST.`);
@@ -333,7 +333,7 @@ function stopProblems(dir, role, env, input) {
     let open = epic ? openBriefs(dir, epic) : [];
     // Waiting on the Supervisor's answer is a legitimate stop once no Peer is still
     // working: the Supervisor answers, then resumes this Lead or starts a fresh one.
-    if (epic && openEscalations(dir, epic).length) open = open.filter((b) => b.state === "no handoff yet");
+    if (epic && openEscalations(dir, epic).some((e) => e.by === "lead")) open = open.filter((b) => b.state === "no handoff yet");
     if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
   }
   const ctx = ["peer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;
@@ -450,7 +450,7 @@ const PRIVILEGED = [
   { re: /\bevidence\s+record\b/, roles: ["uat-verifier"] },
   { re: /\bhandoff\s+decide\b/, roles: ["lead"] },
   { re: /(asdlc\S*|\$\{?\w+\}?)\s+accept\s/, roles: ["supervisor"] },
-  { re: /\bphase\s+set\b/, roles: ["supervisor", "lead"] },
+  { re: /\bphase\s+set\b/, roles: ["supervisor"] },
   { re: /\bbrief\s+claim\b/, roles: ["peer", "reviewer", "uat-verifier", "lead"] },
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+retry\b/, roles: ["lead"] },

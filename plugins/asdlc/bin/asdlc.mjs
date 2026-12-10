@@ -251,6 +251,7 @@ switch (cmd) {
     requireActive();
     const [feature, phase] = rest;
     if (sub !== "set" || !core.PHASES.includes(phase)) fail(`usage: phase set <feature> <${core.PHASES.join("|")}>`);
+    if (role() && role() !== "supervisor") fail("only the Supervisor sets a feature's phase");
     if (phase === "uat-passed" || phase === "delivered") {
       const u = core.uatStatus(dir, feature);
       if (!u.complete) fail(`UAT incomplete for ${feature}: ${u.problems.join("; ")}`);

@@ -313,3 +313,16 @@ test("a Peer in its own worktree cannot slip an out-of-scope file in under an un
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /other\/evil\.js/);
 });
+
+test("gates hold: only the Supervisor sets phases, a Peer brief needs an epic, and only a Lead's own escalation lets it stop early", () => {
+  const t = twoBriefs();
+  assert.equal(bash(t.d, { agent_type: "asdlc:lead", agent_id: "L1" }, {}, ".asdlc/bin/asdlc phase set auth spec-approved"), false, "a Lead cannot pass G1");
+  const b = join(t.d, ".asdlc/x.json");
+  writeFileSync(b, JSON.stringify({ id: "X-1", epic: "made-up", outcome: "o", why: "w", write_scope: ["**"], acceptance_evidence: "t" }));
+  assert.notEqual(t.run(["brief", "write", b], { ASDLC_ROLE: "lead" }).status, 0, "no epic brief, no Peer brief");
+  claimBrief(t.d, { agentId: "L1", epic: "auth", brief: "epic" });
+  assert.equal(t.submit("B-1", t.work("src/auth/a/x.js", "B-1: w")).status, 0);
+  assert.equal(t.submit("B-2", t.work("src/auth/b/x.js", "B-2: w")).status, 0);
+  t.run(["escalate", "auth", "--kind", "BLOCKED", "--reason", "peer asks"], { ASDLC_ROLE: "peer" });
+  assert.equal(decideStop({ projectDir: t.d, input: { ...lead, session_id: "g1" } }).block, true, "a Peer's escalation is the Lead's to answer, not a way out");
+});
