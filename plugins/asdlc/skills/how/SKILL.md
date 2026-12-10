@@ -1,15 +1,21 @@
 ---
 name: how
-description: Use for "how does X work", a walkthrough before changing code you have not worked in, or a placement question ("where should this live", "which module owns this").
+description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation."
+disable-model-invocation: true
 ---
 
 # How
 
-Explain the area well enough that a senior engineer new to it could start working in it confidently: the main pieces, the runtime flow from entry point to effect, where state lives and who owns it, and the gotchas.
+Explore the codebase to answer "how does X work?" questions.
 
-If the scope is ambiguous, state your interpretation and explore.
+If the scope is ambiguous, state your interpretation and explore. The user can redirect.
 
-- A role that may spawn agents (Supervisor, Lead) gives this brief to one read-only Explore subagent and presents its answer with light edits.
-- A Peer or reviewer explores itself: read the entry point, follow the calls, run the code when reading is not enough.
+## 1. Explain
 
-Cite files as `path:line`. For why the code is shaped this way, use `asdlc:why`.
+Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
+
+> You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.
+
+## 2. Present
+
+Present the subagent's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.

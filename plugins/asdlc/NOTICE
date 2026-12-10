@@ -2,17 +2,11 @@ asdlc includes material from the following MIT-licensed projects. Each notice
 below applies to the files listed under it.
 
 pstack - Copyright (c) 2026 Lauren Tan - MIT License
-  skills/principles/* (index generated; leaves adapted), skills/tdd,
-  skills/architect, skills/blast-radius, skills/create-verification-skill,
-  skills/maintain-verification-skill, skills/no-comments,
-  agents/comment-sicko.md, skills/correct, skills/how, skills/why,
-  skills/unslop, skills/typescript-best-practices, skills/benchmark-checklist,
-  skills/lead/playbooks/* (adapted from poteto-mode playbooks feature, bug-fix,
-  refactoring, perf-issue, investigation, prototype)
-  Changes: Cursor-specific paths and adapter notes removed; references to
-  skills not vendored (arena, interrogate, poteto-mode) replaced; subagent
-  delegation mapped to asdlc briefs and handoffs; PR steps in the playbooks replaced by the
-  Lead's merge; model invocation enabled.
+  Full fork of cursor/plugins pstack/ at 688d288e (pstack 0.15.51): every
+  skill under skills/ that came from pstack (poteto-mode, swarm, arena,
+  interrogate, the principle-* skills and the rest), agents/poteto-agent.md,
+  agents/comment-sicko.md, and upstream/pstack/. See UPSTREAM.md for the map
+  and git history for every change made after the copy.
 
 mattpocock/skills - Copyright (c) 2026 Matt Pocock - MIT License
   skills/grilling (description changed), skills/spec (adapted from to-spec:
@@ -20,8 +14,10 @@ mattpocock/skills - Copyright (c) 2026 Matt Pocock - MIT License
   of publishing to an issue tracker)
 
 repository-harness - Copyright (c) 2025 Hoang Nguyen - MIT License
-  Ideas adopted: repository as the system of record, the evidence gate, the
-  managed AGENTS.md block, deleting superseded docs.
+  Full fork of hoangnb24/repository-harness at 485fd40 (0.1.10): skills/
+  onboard-repository, audit-onboarding-proposal, encode-invariant,
+  improve-harness, engineering-wisdom, and upstream/repository-harness/. See
+  UPSTREAM.md.
 
 cursor/plugins (orchestrate, ralph-loop, cursor-team-kit verify-this) -
 Copyright (c) Cursor - MIT License

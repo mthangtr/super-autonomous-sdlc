@@ -1,6 +1,7 @@
 ---
 name: unslop
-description: Use when writing or editing prose a person will read - an asdlc spec, a G1 or G2 summary, a decision record, a README - to cut AI tells.
+description: Cut AI tells from any writing.
+disable-model-invocation: true
 ---
 
 # Unslop

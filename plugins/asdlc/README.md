@@ -38,4 +38,6 @@ A Lead reads one playbook per epic from `skills/lead/playbooks/` and names it in
 
 `node --test test/*.test.mjs` runs the rule tests. `claude plugin eval . --scaffold --allow-tools Bash Write Edit Agent` runs the behaviour evals against a no-plugin baseline.
 
-See NOTICE for vendored material.
+## Forked from
+
+asdlc is a full fork of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Lauren Tan, MIT) and [repository-harness](https://github.com/hoangnb24/repository-harness) (Hoang Nguyen, MIT), copied whole into this plugin. [UPSTREAM.md](UPSTREAM.md) records the commits and where each part went; NOTICE carries the licenses.
