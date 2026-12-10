@@ -40,6 +40,7 @@ const HELP = `asdlc <command>
   status                                 phases, UAT progress, andon, escalations
   validate <brief|handoff> <file>        check a JSON file against its schema
   brief write <file>                     validate and store a brief (Lead/Supervisor)
+  brief retry <epic> <id>                new brief id for a rejected brief (Lead)
   brief claim <epic> <brief-id>          bind yourself to a brief; prints it (Peer, first action)
   handoff submit <file>                  validate and store a handoff (Peer)
   handoff wait <epic> [--timeout S]      block until every brief of the epic has a handoff (Lead)
@@ -137,6 +138,23 @@ switch (cmd) {
       try { out(core.claimBrief(dir, { agentId: env.ASDLC_AGENT_ID, epic, brief: id })); } catch (e) { fail(e.message); }
       break;
     }
+    if (sub === "retry") {
+      // A retry is a new brief id, so the stop gate and handoff wait track it and the
+      // rejected handoff (and its reason, which learn reads) stays as it was.
+      if (role() !== "lead") fail("only the Lead retries a brief");
+      const [epic, id] = rest;
+      const src = join(dir, "docs/handoffs", epic ?? "", `${id}.brief.json`);
+      if (!epic || !id || !existsSync(src)) fail("usage: brief retry <epic> <brief-id> (the brief must exist)");
+      const root = id.replace(/r\d+$/, "");
+      let n = 2;
+      while (existsSync(join(dir, "docs/handoffs", epic, `${root}r${n}.brief.json`))) n++;
+      const nid = `${root}r${n}`;
+      const p = join(dir, "docs/handoffs", epic, `${nid}.brief.json`);
+      writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(src, "utf8")), id: nid, retry_of: root }, null, 2) + "\n");
+      core.commitRecord(dir, [p], `asdlc: brief ${epic}/${nid} (retry of ${root})`);
+      out(nid);
+      break;
+    }
     if (sub !== "write") fail(HELP);
     const b = JSON.parse(readFileSync(rest[0], "utf8"));
     const errs = core.validate("brief", b);
@@ -173,6 +191,7 @@ switch (cmd) {
       const epic = h.epic;
       if (!epic) fail("the handoff needs an `epic` field: without it the stop gate cannot find your handoff");
       const p = join(dir, "docs/handoffs", epic, `${h.brief_id}.handoff.json`);
+      if (existsSync(p) && JSON.parse(readFileSync(p, "utf8")).decision) fail(`${h.brief_id} is already decided; ask your Lead for \`asdlc brief retry ${epic} ${h.brief_id}\` and work under the new id`);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, JSON.stringify({ ...h, submitted_by: env.ASDLC_AGENT_ID ?? null, submitted_at: new Date().toISOString() }, null, 2) + "\n");
       core.commitRecord(dir, [p], `asdlc: handoff ${epic}/${h.brief_id} (${h.status})`);

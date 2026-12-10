@@ -3,7 +3,7 @@
 // a different role.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -165,4 +165,31 @@ test("every role can write its scratch files, where the skills tell it to stage 
   assert.equal(write(d, lead, {}, ".asdlc/tmp/B-2.brief.json"), true, "Lead stages a brief");
   assert.equal(write(d, {}, {}, ".asdlc/tmp/epic.brief.json"), true, "Supervisor stages an epic brief");
   assert.equal(write(d, peer, {}, "other/y.ts"), false, "scratch does not widen the real scope");
+});
+
+test("submitting over a decided handoff is refused, so the rejection reason survives", () => {
+  const { d } = briefed();
+  writeFileSync(join(d, "docs/handoffs/auth/B-1.handoff.json"), JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", decision: { decision: "reject", reason: "test was weak" } }));
+  const run = (args, env) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "", ...env }, encoding: "utf8" });
+  const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: d }).toString().trim();
+  const h = join(d, ".asdlc/h.json");
+  writeFileSync(h, JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", candidate: { sha }, paths: [], verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, escalation: "none", residual_risk: "none" }));
+  const r = run(["handoff", "submit", h], { ASDLC_ROLE: "peer" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /brief retry/);
+  assert.match(readFileSync(join(d, "docs/handoffs/auth/B-1.handoff.json"), "utf8"), /test was weak/);
+});
+
+test("brief retry opens a new brief that the stop gate and handoff wait track", () => {
+  const { d } = briefed();
+  writeFileSync(join(d, "docs/handoffs/auth/B-1.handoff.json"), JSON.stringify({ status: "done", brief_id: "B-1", epic: "auth", decision: { decision: "reject", reason: "r" } }));
+  const run = (args, env) => spawnSync("node", [CLI, ...args], { cwd: d, env: { ...process.env, CLAUDE_PROJECT_DIR: d, ASDLC_ROLE: "", ...env }, encoding: "utf8" });
+  const r1 = run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "lead" });
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.equal(r1.stdout.trim(), "B-1r2");
+  const b = JSON.parse(readFileSync(join(d, "docs/handoffs/auth/B-1r2.brief.json"), "utf8"));
+  assert.equal(b.retry_of, "B-1");
+  assert.equal(decideStop({ projectDir: d, input: { ...lead, session_id: "s9" } }).block, true);
+  assert.equal(run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "lead" }).stdout.trim(), "B-1r3");
+  assert.notEqual(run(["brief", "retry", "auth", "B-1"], { ASDLC_ROLE: "peer" }).status, 0, "only a Lead retries");
 });

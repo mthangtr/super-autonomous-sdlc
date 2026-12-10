@@ -59,6 +59,9 @@ When unsure: a Lead on Opus at high, a Peer or reviewer on Sonnet at medium. Rai
 
 ## Handoff (up: Peer → Lead)
 
+One handoff per brief id. Once the Lead decides it, it is final; a retry gets a new brief id from `asdlc brief retry`, with `retry_of` naming the original.
+
+
 ```json
 {
   "status": "done",

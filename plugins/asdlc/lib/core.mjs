@@ -421,6 +421,7 @@ const PRIVILEGED = [
   { re: /\bphase\s+set\b/, roles: ["supervisor", "lead"] },
   { re: /\bbrief\s+claim\b/, roles: ["peer", "reviewer", "uat-verifier", "lead"] },
   { re: /\bbrief\s+write\b/, roles: ["supervisor", "lead"] },
+  { re: /\bbrief\s+retry\b/, roles: ["lead"] },
 ];
 
 // The caller's role: the subagent type it was spawned as, else ASDLC_ROLE, else
