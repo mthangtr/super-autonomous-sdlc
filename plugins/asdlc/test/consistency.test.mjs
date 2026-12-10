@@ -219,3 +219,37 @@ test("a heredoc that only mentions a record path is not a record write", () => {
   assert.equal(bash(d, { agent_type: "asdlc:lead", agent_id: "L1" }, {}, cmd), true);
   assert.equal(bash(d, {}, {}, "echo x > docs/uat/f/manifest.json"), false, "a real write is still refused");
 });
+
+function twoBriefs() {
+  const p = proj();
+  const run = (args, env) => spawnSync("node", [CLI, ...args], { cwd: p.d, env: { ...process.env, CLAUDE_PROJECT_DIR: p.d, ASDLC_ROLE: "", ...env }, encoding: "utf8" });
+  for (const [id, scope] of [["B-1", "src/auth/a/**"], ["B-2", "src/auth/b/**"]]) {
+    const f = join(p.d, `.asdlc/${id}.json`);
+    writeFileSync(f, JSON.stringify({ id, epic: "auth", outcome: "o", why: "w", write_scope: [scope], acceptance_evidence: "t" }));
+    assert.equal(run(["brief", "write", f], { ASDLC_ROLE: "lead" }).status, 0);
+  }
+  const submit = (id, sha) => {
+    const h = join(p.d, `.asdlc/${id}.h.json`);
+    writeFileSync(h, JSON.stringify({ status: "done", brief_id: id, epic: "auth", candidate: { sha }, paths: [], verification: { level: "unit-test-verified", commands: ["t"], summary: "ok" }, escalation: "none", residual_risk: "none" }));
+    return run(["handoff", "submit", h], { ASDLC_ROLE: "peer" });
+  };
+  const work = (rel, msg) => { mkdirSync(join(p.d, dirname(rel)), { recursive: true }); writeFileSync(join(p.d, rel), "1"); p.git("add", rel); p.git("commit", "-qm", msg); return p.git("rev-parse", "HEAD"); };
+  return { ...p, run, submit, work };
+}
+
+test("an in-scope submit passes even though record commits and a sibling Peer's work landed after the brief", () => {
+  const t = twoBriefs();
+  t.work("src/auth/b/x.js", "B-2: sibling work");
+  const sha = t.work("src/auth/a/x.js", "B-1: my work");
+  const r = t.submit("B-1", sha);
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("an out-of-scope file in any commit of the Peer's series is refused, not only in the last", () => {
+  const t = twoBriefs();
+  t.work("src/billing/leak.js", "B-1: first step");
+  const sha = t.work("src/auth/a/x.js", "B-1: second step");
+  const r = t.submit("B-1", sha);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /src\/billing\/leak\.js/);
+});

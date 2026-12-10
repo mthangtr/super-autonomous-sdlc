@@ -106,15 +106,27 @@ export function checkCandidate(work, h) {
   const dirty = h.paths?.length ? git(work, "status", "--porcelain", "--", ...h.paths) : "";
   if (dirty) throw new Error(`uncommitted changes in the handoff's paths:\n${dirty}\ncommit per task, then submit the new SHA`);
   // Scope holds however a file was written (Edit, Write or a shell command): every
-  // path the candidate changed since the brief was written must be in write_scope.
-  const bp = join(recordRoot(work), "docs/handoffs", h.epic ?? "_", `${h.brief_id}.brief.json`);
+  // product file the Peer's own commits changed must be in write_scope. The Peer's
+  // commits are those after the brief was written, minus merges, the CLI's record
+  // commits ("asdlc: …") and commits another brief of the epic owns ("B-2: …").
+  const epicDir = join(recordRoot(work), "docs/handoffs", h.epic ?? "_");
+  const bp = join(epicDir, `${h.brief_id}.brief.json`);
   if (!existsSync(bp)) return;
   const brief = JSON.parse(readFileSync(bp, "utf8"));
-  const range = brief.base_sha ? [brief.base_sha, h.candidate.sha] : [`${h.candidate.sha}^`, h.candidate.sha];
-  let changed = [];
-  try { changed = git(work, "diff", "--name-only", ...range).split("\n").filter(Boolean); } catch { return; }
-  const outside = changed.filter((f) => !f.startsWith(".asdlc/") && !brief.write_scope.some((g) => matchesGlob(f, g)));
-  if (outside.length) throw new Error(`the candidate changes files outside brief ${h.brief_id}'s write_scope (${brief.write_scope.join(", ")}): ${outside.join(", ")}. Revert them, or ask your Lead for a DEPENDENCY_REQUEST on that scope`);
+  const others = new Set(readdirSync(epicDir).filter((f) => f.endsWith(".brief.json")).map((f) => f.slice(0, -".brief.json".length)).filter((id) => id !== h.brief_id));
+  const range = brief.base_sha ? `${brief.base_sha}..${h.candidate.sha}` : h.candidate.sha;
+  let log = "";
+  try { log = git(work, "log", "--no-merges", "--format=%H%x09%s", ...(brief.base_sha ? [] : ["-n", "50"]), range); } catch { return; }
+  const mine = log.split("\n").filter(Boolean).map((l) => l.split("\t")).filter(([, subj]) => {
+    if (/^asdlc:/.test(subj)) return false;
+    const owner = /^([\w.-]+):/.exec(subj)?.[1];
+    if (!brief.base_sha) return owner === h.brief_id;
+    return !(owner && others.has(owner));
+  });
+  const record = ["docs/uat/", "docs/handoffs/", "docs/plans/", "docs/decisions/", ".asdlc/"];
+  const outside = [...new Set(mine.flatMap(([sha]) => git(work, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n").filter(Boolean)))]
+    .filter((f) => !record.some((r) => f.startsWith(r)) && !brief.write_scope.some((g) => matchesGlob(f, g)));
+  if (outside.length) throw new Error(`the candidate changes files outside brief ${h.brief_id}'s write_scope (${brief.write_scope.join(", ")}): ${outside.join(", ")}. Revert them, or raise a DEPENDENCY_REQUEST for that scope`);
 }
 
 // The SHA of the last commit that changed product code. Commits that only add
