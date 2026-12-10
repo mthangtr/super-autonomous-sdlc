@@ -342,6 +342,9 @@ function stopProblems(dir, role, env, input) {
       if (errs.length) problems.push(`handoff ${relative(dir, p)} is invalid: ${errs.join("; ")}`);
     }
   }
+  // Feature phases are the Supervisor's: a Lead or Peer of another epic must not be
+  // held because a feature waiting at G2 went stale when their own work landed.
+  if (role !== "supervisor") return problems;
   const state = readState(dir);
   for (const [f, s] of Object.entries(state.features ?? {})) {
     // delivered is terminal: `phase set delivered` already proved UAT and G2 at that
@@ -357,7 +360,7 @@ function stopProblems(dir, role, env, input) {
 export function decideStop({ projectDir, input = {}, env = {} }) {
   const dir = recordRoot(projectDir);
   if (!isActive(dir)) return { block: false };
-  const role = resolveRole(input, env);
+  const role = callerRole(input, env);
   const problems = stopProblems(dir, role, env, input);
   const runtime = join(dir, ".asdlc/runtime");
   mkdirSync(runtime, { recursive: true });

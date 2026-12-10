@@ -200,3 +200,23 @@ test("session start tells the Supervisor which skills to run; onboard mark clear
   assert.doesNotMatch(ctx(), /onboard-repository/);
   assert.equal(p.run(["triggers"]).stdout.trim(), "");
 });
+
+test("a feature the human rejected cannot be delivered on the old acceptance file", () => {
+  const p = project();
+  featureAtUatPassed(p);
+  p.run(["accept", "a", "--decision", "reject", "--note", "no"], { ASDLC_ROLE: "supervisor" });
+  assert.equal(p.run(["phase", "set", "a", "uat-passed"], { ASDLC_ROLE: "supervisor" }).status, 0);
+  const d = p.run(["phase", "set", "a", "delivered"], { ASDLC_ROLE: "supervisor" });
+  assert.notEqual(d.status, 0);
+  assert.match(d.stderr, /reject/);
+});
+
+test("a feature waiting at G2 does not block the stop of another feature's agents", () => {
+  const p = project();
+  featureAtUatPassed(p);
+  writeFileSync(join(p.dir, "other.js"), "2");
+  p.sh("add", "-A"); p.sh("commit", "-qm", "other feature work");
+  const stop = (input) => p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "SubagentStop", session_id: "q", ...input })).stdout.trim();
+  assert.equal(stop({ agent_type: "asdlc:lead", agent_id: "L9" }), "", "a Lead of another epic stops");
+  assert.match(p.run(["hook", "stop"], {}, JSON.stringify({ hook_event_name: "Stop", session_id: "q2" })).stdout, /uat-passed/, "the Supervisor still sees its stale G2");
+});

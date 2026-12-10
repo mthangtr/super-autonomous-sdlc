@@ -247,7 +247,11 @@ switch (cmd) {
       const u = core.uatStatus(dir, feature);
       if (!u.complete) fail(`UAT incomplete for ${feature}: ${u.problems.join("; ")}`);
     }
-    if (phase === "delivered" && !existsSync(core.acceptancePath(dir, feature))) fail(`no G2 acceptance for ${feature}: the human must accept the UAT demo first (asdlc accept)`);
+    if (phase === "delivered") {
+      const ap = core.acceptancePath(dir, feature);
+      if (!existsSync(ap)) fail(`no G2 acceptance for ${feature}: the human must accept the UAT demo first (asdlc accept)`);
+      if (JSON.parse(readFileSync(ap, "utf8")).decision !== "accept") fail(`the human rejected ${feature} at G2 for this code; rebuild, rerun UAT and ask again`);
+    }
     const s = core.readState(dir);
     s.features ??= {};
     const now = new Date().toISOString();
