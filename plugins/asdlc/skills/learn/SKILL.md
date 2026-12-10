@@ -15,4 +15,10 @@ Lessons are for the next agent, so each one must change what that agent does.
 
    A cause seen in two or more signals is a mistake class: run **correct** (`../correct/SKILL.md`) on it to choose the check that makes the mistake impossible (architecture, type, a lint whose error names the fix, or a test). Record that choice as `docs/decisions/encode-<slug>.md` from `docs/templates/decision.md`: the check, where it lives and the error text. Building it goes through the fast path (spec, G1, one Lead), which may use **encode-invariant** for the guard and its positive and negative proof. The lesson then points at the decision.
 
-4. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.
+4. **Run the post-learn triggers** (`asdlc:protocol`, Triggers; `.asdlc/bin/asdlc triggers` lists the code ones):
+   - Triggers: `reflect` when a mistake class traces to a project skill that taught it; propose the edit to the human.
+   - Triggers: `no-prose` when a lessons section has 10 or more lines.
+   - Triggers: `improve-workflow` when a signal repeats although a lesson about it already exists.
+   - Triggers: `automate-me` when the same correction from the human appears in two or more features; a Peer with a brief whose scope includes `.claude/skills/**` writes the skill.
+
+5. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.

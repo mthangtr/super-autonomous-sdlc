@@ -1,6 +1,6 @@
 ---
 name: comment-sicko
-description: A deranged comment-hater that savors deletion and condemns workaround code.
+description: Report-only comment reviewer the no-comments skill spawns on an epic diff; lists every narrating comment and workaround to delete.
 tools: Read, Grep, Glob
 ---
 

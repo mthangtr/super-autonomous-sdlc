@@ -25,6 +25,32 @@ asdlc runs SLP (Supervisor – Lead – Peer). Roles are authority, not personas
 - A challenge ends in a decision (change the plan, or keep it with a reason), not in an open argument.
 - A report stands alone: the reader must not need the writer's transcript to act on it.
 
+## Triggers
+
+The one place that decides when a situational skill runs. *code*: `asdlc triggers` computes it from the record (the SessionStart hook prints the Supervisor's; a Lead runs `asdlc triggers --role lead`). *judgment*: the role checks the condition at the step named. Each call site in a role skill is one line, `Triggers: \`<skill>\``, pointing here. A skill that writes outside the running role's scope runs in a Peer with a brief (marked "Peer").
+
+| Skill | Called from | When | Condition | Kind |
+|---|---|---|---|---|
+| `onboard-repository` | supervisor | before the first grill | the repo has tracked code outside `docs/` and `.asdlc/` and was never onboarded; Peer with a brief writes the docs it proposes; then `asdlc onboard mark` | code |
+| `audit-onboarding-proposal` | supervisor | right after onboarding proposes changes | a proposal exists; a fresh `asdlc:reviewer` audits it before anything is applied | judgment |
+| `recall` | supervisor | session start | a feature is past `grill` and not `delivered` | code |
+| `reframe` | supervisor | step 1, grill | the request names a solution (a tool, a technique) instead of an outcome, or uses vague domain words | judgment |
+| `sharpen` | supervisor | step 3, before G1 | an AC's Then cannot be measured, or the whole spec could be met by a shallower change | judgment |
+| `asdlc-help` | supervisor | any time | the human asks how asdlc works or which skill fits | judgment |
+| `ketchup` | supervisor | the human comes back mid-run | product commits landed after the human last answered (`human_at`) | code |
+| `ketchup-video` | supervisor | step 7, before the demo | the feature spans 2+ epics or more than 20 product commits since G1 | code |
+| `teach` | supervisor | step 7 or 8 | the human asks how or why something works, or the feature moved a module boundary | judgment |
+| `sharpen` | lead | step 3, before `brief write` | the brief's outcome could be met by a shallower change than the epic needs | judgment |
+| `engineering-wisdom` | lead | step 2, with **architect** | two or more designs compete; record the choice in the plan's Decisions | judgment |
+| `statechart` | lead | step 2, before the first brief | the plan's contracts include a state machine, a protocol, retries, or several writers | judgment |
+| `create-formal-verification-skill` | lead | after `statechart` | statechart found a property worth keeping and there is no `.claude/skills/verify-formal-*`; Peer with a brief whose scope includes `.claude/skills/**` | judgment |
+| `maintain-formal-verification-skill` | lead | step 5, after merges | the epic's commits changed a path in a `verify-formal-*` skill's `covers`; Peer with a brief | code |
+| `reflect` | learn | step 4 | a mistake class traces to a project skill that taught it; propose the edit to the human | judgment |
+| `no-prose` | learn | step 4 | a lessons section in `AGENTS.md` has 10+ lines | code |
+| `improve-workflow` | learn | step 4 | a signal repeats although a lesson about it already exists | judgment |
+| `automate-me` | learn | step 4 | the same correction from the human appears in 2+ features; Peer with a brief whose scope includes `.claude/skills/**` | judgment |
+| `make-bot-ui` | manual | when the human asks | outside the asdlc flow | manual |
+
 ## Brief (down: Supervisor → Lead, Lead → Peer)
 
 ```json

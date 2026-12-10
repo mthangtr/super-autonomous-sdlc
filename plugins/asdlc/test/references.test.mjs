@@ -85,3 +85,27 @@ test("no upstream project name anywhere in the plugin", () => {
   walk(ROOT);
   assert.deepEqual(hits, []);
 });
+
+function triggerRows() {
+  const text = readFileSync(join(ROOT, "skills/protocol/SKILL.md"), "utf8");
+  const sec = text.slice(text.indexOf("## Triggers"), text.indexOf("\n## ", text.indexOf("## Triggers") + 3));
+  return sec.split("\n").filter((l) => l.startsWith("| `")).map((l) => {
+    const c = l.split("|").map((x) => x.trim());
+    return { skill: c[1].replace(/`/g, ""), from: c[2], kind: c[5] };
+  });
+}
+
+test("every restored skill (and ketchup) has a trigger row", () => {
+  const have = new Set(triggerRows().map((r) => r.skill));
+  assert.deepEqual([...RESTORED, "ketchup"].filter((n) => !have.has(n)), []);
+});
+
+test("every trigger row has a call site in the skill that runs it", () => {
+  const missing = triggerRows().filter((r) => r.from !== "manual").filter((r) => !readFileSync(join(ROOT, "skills", r.from, "SKILL.md"), "utf8").includes(`Triggers: \`${r.skill}\``));
+  assert.deepEqual(missing.map((r) => `${r.from} → ${r.skill}`), []);
+});
+
+test("code rows and lib/triggers.mjs agree", async () => {
+  const { CODE_TRIGGERS } = await import("../lib/triggers.mjs");
+  assert.deepEqual(triggerRows().filter((r) => r.kind === "code").map((r) => r.skill).sort(), [...CODE_TRIGGERS].sort());
+});
