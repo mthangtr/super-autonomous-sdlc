@@ -206,3 +206,10 @@ test("andon: when raised, spawning is refused", async () => {
   writeFileSync(join(r.dir, ".asdlc/andon"), "stop: flaky env");
   assert.equal(andonRaised(r.dir), true);
 });
+
+test("an epic brief names its feature; a Peer brief does not need to", () => {
+  const base = { outcome: "o", why: "w", write_scope: ["src/**"], acceptance_evidence: "t" };
+  assert.ok(validate("brief", { ...base, id: "epic", epic: "e" }).some((m) => /feature/.test(m)));
+  assert.deepEqual(validate("brief", { ...base, id: "epic", epic: "e", feature: "f" }), []);
+  assert.deepEqual(validate("brief", { ...base, id: "B-1", epic: "e" }), []);
+});

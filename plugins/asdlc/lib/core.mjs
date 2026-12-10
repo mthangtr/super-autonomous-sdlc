@@ -40,6 +40,7 @@ export function validate(kind, o) {
     need("acceptance_evidence", isStr, "required: what proof the handoff must carry");
     if (o.mandatory_constraints !== undefined) need("mandatory_constraints", isStrArr, "list of strings");
     if (o.current_design !== undefined) need("current_design", isStr, "string (challengeable)");
+    if (o.id === "epic") need("feature", isStr, "required on an epic brief: the feature (docs/product/<feature>) this epic builds");
   } else if (kind === "handoff") {
     need("status", (v) => ["done", "failed", "blocked"].includes(v), "done | failed | blocked");
     need("brief_id", isStr, "required string");

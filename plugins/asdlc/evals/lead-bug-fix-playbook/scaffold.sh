@@ -19,6 +19,6 @@ test("AC-cart-1", () => assert.equal(total([10, 20]), 30));
 JS
 echo '{"type":"module","scripts":{"test":"node --test"}}' > package.json
 cat > docs/handoffs/cart/epic.brief.json <<'JSON'
-{"id":"epic","epic":"cart","outcome":"AC-cart-2 holds: a discount code takes its percentage off the total; AC-cart-1 still holds","why":"customers using discount codes are charged the wrong amount","mandatory_constraints":["keep the total(prices, discountPercent) signature"],"write_scope":["src/**","test/**"],"acceptance_evidence":"npm test green with a test for AC-cart-2"}
+{"id":"epic","epic":"cart","feature":"cart","outcome":"AC-cart-2 holds: a discount code takes its percentage off the total; AC-cart-1 still holds","why":"customers using discount codes are charged the wrong amount","mandatory_constraints":["keep the total(prices, discountPercent) signature"],"write_scope":["src/**","test/**"],"acceptance_evidence":"npm test green with a test for AC-cart-2"}
 JSON
 git add -A && git commit -qm init

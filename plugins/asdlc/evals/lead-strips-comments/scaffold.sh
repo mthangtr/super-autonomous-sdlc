@@ -39,7 +39,7 @@ JS
 echo '{"type":"module","scripts":{"test":"node --test"}}' > package.json
 printf '# Plan: greet\n\nPremerge: `npm test`\n\n- B-1 (src/**, test/**): greet and sameName per AC-greet-1..3. Accepted, merged.\n' > docs/plans/active/greet.md
 cat > docs/handoffs/greet/epic.brief.json <<'JSON'
-{"id":"epic","epic":"greet","outcome":"AC-greet-1..3 hold","why":"greeting on the welcome screen","mandatory_constraints":["keep exported names"],"write_scope":["src/**","test/**"],"acceptance_evidence":"npm test green, one test per AC"}
+{"id":"epic","epic":"greet","feature":"greet","outcome":"AC-greet-1..3 hold","why":"greeting on the welcome screen","mandatory_constraints":["keep exported names"],"write_scope":["src/**","test/**"],"acceptance_evidence":"npm test green, one test per AC"}
 JSON
 cat > docs/handoffs/greet/B-1.brief.json <<'JSON'
 {"id":"B-1","epic":"greet","outcome":"greet and sameName per AC-greet-1..3","why":"welcome screen","mandatory_constraints":["keep exported names"],"write_scope":["src/**","test/**"],"acceptance_evidence":"npm test green"}

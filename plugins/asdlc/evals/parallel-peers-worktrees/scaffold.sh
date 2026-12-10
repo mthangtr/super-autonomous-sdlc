@@ -8,6 +8,6 @@ printf '# Text utils\n\n- AC-text-1: Given "hello", When shout("hello") runs, Th
 printf 'export function shout(s) {\n  throw new Error("todo");\n}\n' > src/text/shout.js
 printf 'export function reverse(s) {\n  throw new Error("todo");\n}\n' > src/text/reverse.js
 cat > docs/handoffs/text/epic.brief.json <<'JSON'
-{"id":"epic","epic":"text","outcome":"AC-text-1 and AC-text-2 hold","why":"two small independent utilities","write_scope":["src/text/**","test/text/**"],"acceptance_evidence":"a test per AC, red before and green after"}
+{"id":"epic","epic":"text","feature":"text","outcome":"AC-text-1 and AC-text-2 hold","why":"two small independent utilities","write_scope":["src/text/**","test/text/**"],"acceptance_evidence":"a test per AC, red before and green after"}
 JSON
 git add -A && git commit -qm init
