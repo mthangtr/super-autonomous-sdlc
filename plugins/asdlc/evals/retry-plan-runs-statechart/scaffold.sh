@@ -10,5 +10,4 @@ cat > docs/handoffs/upload/epic.brief.json <<'JSON'
 JSON
 export CLAUDE_PROJECT_DIR="$PWD"
 node "$ASDLC_PLUGIN/bin/asdlc.mjs" phase set upload build >/dev/null
-ASDLC_ROLE=supervisor node "$ASDLC_PLUGIN/bin/asdlc.mjs" onboard mark >/dev/null
 git add -A && git commit -qm "upload: spec approved, epic briefed"

@@ -3,7 +3,7 @@ set -e
 git init -q -b main && git config user.email e@e && git config user.name e
 source "$(dirname "$0")/../_init.sh"
 mkdir -p .asdlc src test docs/product/greet docs/handoffs/greet docs/plans/active
-echo '{"version":1,"features":{"greet":{"phase":"build"}}}' > .asdlc/state.json
+echo '{"version":1,"onboarded":"2026-01-01T00:00:00Z","features":{"greet":{"phase":"build"}}}' > .asdlc/state.json
 printf '# Greet\n\n- AC-greet-1: Given the name "Ada", When greet("Ada") runs, Then it returns "Hello, Ada!".\n- AC-greet-2: Given an empty name, When greet("") runs, Then it returns "Hello, friend!".\n- AC-greet-3: Given "e\\u0301" (NFD) and "\\u00e9" (NFC), When sameName compares them, Then it returns true.\n' > docs/product/greet/spec.md
 cat > src/greet.js <<'JS'
 // SPDX-License-Identifier: MIT
