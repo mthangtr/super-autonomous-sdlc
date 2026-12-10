@@ -1,7 +1,6 @@
 ---
 name: ketchup-video
 description: "Use when the human must catch up on a large run (several epics, or many commits since G1) before the G2 demo, or for /ketchup-video."
-disable-model-invocation: true
 ---
 
 # Ketchup video

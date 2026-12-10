@@ -1,7 +1,6 @@
 ---
 name: statechart
 description: "Use when a TLA+ model must be checked with TLC (or a Lean 4 proof checked) and its states or counterexamples drawn as Mermaid, or for /statechart."
-disable-model-invocation: true
 ---
 
 # Statechart

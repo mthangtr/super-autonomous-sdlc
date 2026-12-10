@@ -1,7 +1,6 @@
 ---
 name: maintain-formal-verification-skill
 description: "Use when code covered by a verify-formal skill changed and its model or properties must be brought back in line, or for /maintain-formal-verification-skill."
-disable-model-invocation: true
 ---
 
 # Maintain a formal verification skill

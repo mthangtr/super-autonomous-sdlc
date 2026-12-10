@@ -1,7 +1,6 @@
 ---
 name: create-formal-verification-skill
 description: "Use when statechart found a property worth keeping and the repo has no verify-formal skill, or for /create-formal-verification-skill: concurrency, retries, state machines, money or auth invariants."
-disable-model-invocation: true
 ---
 
 # Create a formal verification skill
@@ -10,7 +9,7 @@ A test checks the cases that someone thought to write. Formal verification check
 
 ## Choose the target from the code
 
-Answer from the codebase, and ask the user only what you cannot observe. If the user named an area or a bug, start there.
+Answer from the codebase, and ask only what you cannot observe; under asdlc that question goes to your Lead in your handoff, never to the human. If the user named an area or a bug, start there.
 
 A good target is a promise the code makes, where a break harms users and tests rarely reach the case that breaks it. Choose the strongest such target in the repo, not the one that is easiest to verify.
 

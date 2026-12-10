@@ -15,7 +15,7 @@ In the repo you want built, run `asdlc init` (the plugin puts `asdlc` on the Bas
 
 ## What is enforced by code, not prompts
 
-- Stop/SubagentStop hooks: a Peer cannot finish without a valid handoff; nobody can finish while a feature claims `uat-passed`/`delivered` without complete evidence and your recorded acceptance. After a loop budget the gate escalates instead of blocking forever.
+- Stop/SubagentStop hooks: a Peer cannot finish without a valid handoff; a Lead cannot finish while a brief is open (unless it waits on its own escalation once every Peer handed off); the Supervisor cannot finish while a feature sits at `uat-passed` with stale evidence. After a loop budget the gate escalates instead of blocking forever.
 - PreToolUse hooks: Peers write only inside their brief's write scope; nobody edits evidence, handoffs or state by hand; privileged CLI commands (`evidence record`, `accept`, `handoff decide`, `phase set`) are bound to the caller's role.
 - `asdlc phase set` refuses `uat-passed` without complete UAT and `delivered` without G2.
 

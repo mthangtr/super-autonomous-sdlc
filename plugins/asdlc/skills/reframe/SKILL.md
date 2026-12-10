@@ -1,7 +1,6 @@
 ---
 name: reframe
 description: "Use when a request names a solution instead of an outcome, or uses vague domain words, so it must be restated in the field's own terms before the spec, or for /reframe."
-disable-model-invocation: true
 ---
 
 Teach the operator the expert words for what they are building. Start from their own files, code and description, not a summary.

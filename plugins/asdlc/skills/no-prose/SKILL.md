@@ -1,7 +1,6 @@
 ---
 name: no-prose
 description: "Use when a section of agent-facing prose (an AGENTS.md lessons section near its cap, a long rule list) should become checks or be pruned, or for /no-prose."
-disable-model-invocation: true
 ---
 
 # No prose

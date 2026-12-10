@@ -1,7 +1,6 @@
 ---
 name: recall
 description: "Use when a session resumes work already in flight and the current state must be rebuilt from history and the record before acting, or for /recall."
-disable-model-invocation: true
 ---
 
 # Recall

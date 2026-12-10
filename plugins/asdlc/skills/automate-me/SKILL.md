@@ -1,7 +1,6 @@
 ---
 name: automate-me
 description: "Use when the same correction from the human shows up in two or more features and should become a project skill that captures how they work, or for /automate-me."
-disable-model-invocation: true
 ---
 
 # Automate me
@@ -80,7 +79,7 @@ Show the draft to the user and take feedback. Expect multiple iterations. Cut ru
 
 ### 6. Land it
 
-Work in a worktree off main. Commit and open a PR. Don't push to main directly.
+Under asdlc the Supervisor runs this skill and shows the draft to the human; once they approve it, a maintenance epic writes it (`asdlc:supervisor`, Maintenance epics). The Supervisor never writes `.claude/skills/` itself.
 
 ## Guardrails
 

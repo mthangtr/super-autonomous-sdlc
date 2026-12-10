@@ -27,13 +27,13 @@ asdlc runs SLP (Supervisor – Lead – Peer). Roles are authority, not personas
 
 ## Triggers
 
-The one place that decides when a situational skill runs. *code*: `asdlc triggers` computes it from the record (the SessionStart hook prints the Supervisor's; a Lead runs `asdlc triggers --role lead`). *judgment*: the role checks the condition at the step named. Each call site in a role skill is one line, `Triggers: \`<skill>\``, pointing here. A skill that writes outside the running role's scope runs in a Peer with a brief (marked "Peer").
+The one place that decides when a situational skill runs. *code*: `asdlc triggers` computes it from the record (the SessionStart hook prints the Supervisor's; a Lead runs `asdlc triggers --role lead`). *judgment*: the role checks the condition at the step named. Each call site in a role skill is one line, `Triggers: \`<skill>\``, pointing here; load the skill with the Skill tool (`asdlc:<skill>`). Skills the Supervisor runs only read and propose: what the human approves is written by a maintenance epic (`asdlc:supervisor`, Maintenance epics). Skills marked "Peer" run in a Peer with a brief from the Lead.
 
 | Skill | Called from | When | Condition | Kind |
 |---|---|---|---|---|
-| `onboard-repository` | supervisor | before the first grill | the repo has tracked code outside `docs/` and `.asdlc/` and was never onboarded; Peer with a brief writes the docs it proposes; then `asdlc onboard mark` | code |
+| `onboard-repository` | supervisor | before the first grill | the repo has tracked code outside `docs/` and `.asdlc/` and was never onboarded; read-only pass, proposal shown to the human, approved items applied by a maintenance epic; then `asdlc onboard mark` | code |
 | `audit-onboarding-proposal` | supervisor | right after onboarding proposes changes | a proposal exists; a fresh `asdlc:reviewer` audits it before anything is applied | judgment |
-| `recall` | supervisor | session start | a feature is past `grill` and not `delivered` | code |
+| `recall` | supervisor | session start | a feature is past `grill` and not `delivered`; rebuild from the record first (`asdlc status`, plans, handoffs, escalations), transcripts only if the record is not enough | code |
 | `reframe` | supervisor | step 1, grill | the request names a solution (a tool, a technique) instead of an outcome, or uses vague domain words | judgment |
 | `sharpen` | supervisor | step 3, before G1 | an AC's Then cannot be measured, or the whole spec could be met by a shallower change | judgment |
 | `asdlc-help` | supervisor | any time | the human asks how asdlc works or which skill fits | judgment |
@@ -45,10 +45,10 @@ The one place that decides when a situational skill runs. *code*: `asdlc trigger
 | `statechart` | lead | step 2, before the first brief | the plan's contracts include a state machine, a protocol, retries, or several writers | judgment |
 | `create-formal-verification-skill` | lead | after `statechart` | statechart found a property worth keeping and there is no `.claude/skills/verify-formal-*`; Peer with a brief whose scope includes `.claude/skills/**` | judgment |
 | `maintain-formal-verification-skill` | lead | step 5, after merges | the epic's commits changed a path in a `verify-formal-*` skill's `covers`; Peer with a brief | code |
-| `reflect` | learn | step 4 | a mistake class traces to a project skill that taught it; propose the edit to the human | judgment |
-| `no-prose` | learn | step 4 | a lessons section in `AGENTS.md` has 10+ lines | code |
-| `improve-workflow` | learn | step 4 | a signal repeats although a lesson about it already exists | judgment |
-| `automate-me` | learn | step 4 | the same correction from the human appears in 2+ features; Peer with a brief whose scope includes `.claude/skills/**` | judgment |
+| `reflect` | learn | step 4 | a mistake class traces to a project skill that taught it; the human approves the edit, a maintenance epic makes it | judgment |
+| `no-prose` | learn | step 4, or session start when `asdlc triggers` lists it | a lessons section in `AGENTS.md` has 10+ lines; the checks and pruning it proposes are made by a maintenance epic | code |
+| `improve-workflow` | learn | step 4 | a signal repeats although a lesson about it already exists; its improvement and rerun go through a maintenance epic | judgment |
+| `automate-me` | learn | step 4 | the same correction from the human appears in 2+ features; the human approves the draft, a maintenance epic writes it | judgment |
 | `make-bot-ui` | manual | when the human asks | outside the asdlc flow | manual |
 
 ## Brief (down: Supervisor → Lead, Lead → Peer)

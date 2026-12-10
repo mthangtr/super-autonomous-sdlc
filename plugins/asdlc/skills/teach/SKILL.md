@@ -1,7 +1,6 @@
 ---
 name: teach
 description: "Use when the human asks how or why something works, or a delivered change moved a module boundary and needs explaining, or for /teach."
-disable-model-invocation: true
 ---
 
 # Teach

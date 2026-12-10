@@ -1,7 +1,6 @@
 ---
 name: reflect
 description: "Use when learn found a repeated mistake that a project skill taught, so the skill itself must change (proposed to the human), or for /reflect."
-disable-model-invocation: true
 ---
 
 # Reflect
@@ -14,4 +13,4 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill.
 
-Never edit a skill under `plugins/cache/`. Before approval, show its destination, `.claude/skills/<skill>/` or `~/.claude/skills/<skill>/`. After approval, copy the skill folder there and edit the copy. Never open a PR or push.
+Never edit a skill under `plugins/cache/`. Before approval, show its destination, `.claude/skills/<skill>/` or `~/.claude/skills/<skill>/`. After approval, under asdlc a maintenance epic copies and edits it (`asdlc:supervisor`, Maintenance epics); the Supervisor does not write skills itself. Never open a PR or push.

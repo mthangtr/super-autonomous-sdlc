@@ -13,8 +13,8 @@ The human answers at exactly two gates, G1 (spec) and G2 (UAT demo), plus any ma
 
 Run every `Trigger:` line the SessionStart context printed before anything else (`.asdlc/bin/asdlc triggers` prints them again). The rules are in `asdlc:protocol`, Triggers.
 
-- Triggers: `recall` — work is in flight: rebuild the current state first.
-- Triggers: `onboard-repository` — the repo has code but was never onboarded: brief a Peer to run it (scope `docs/**`), then Triggers: `audit-onboarding-proposal` with a fresh `asdlc:reviewer` before applying anything, then `.asdlc/bin/asdlc onboard mark`.
+- Triggers: `recall` — work is in flight: rebuild the current state from the record first (`asdlc status`, plans, handoffs, escalations); read transcripts only if the record leaves a gap.
+- Triggers: `onboard-repository` — the repo has code but was never onboarded: run its read-only pass yourself, then Triggers: `audit-onboarding-proposal` with a fresh `asdlc:reviewer`, show the audited proposal to the human, apply what they approve through a maintenance epic, then `.asdlc/bin/asdlc onboard mark`.
 - Triggers: `ketchup` — the human comes back and product commits landed since they last answered.
 - Triggers: `asdlc-help` — the human asks how asdlc works or which skill fits.
 
@@ -43,6 +43,10 @@ Track the feature's phase with `.asdlc/bin/asdlc phase set <feature> <phase>`; `
 Spawn a Lead with the Agent tool, `subagent_type: "asdlc:lead"`, `model` and `effort` as chosen, prompt: `Epic <epic>. Start with: .asdlc/bin/asdlc brief claim <epic> epic.` Spawn the UAT verifier the same way with `subagent_type: "asdlc:uat-verifier"`. A subagent always runs as the role it was spawned as.
 
 If `.asdlc/bin/asdlc andon status` is not `clear`, spawn nothing and tell the human why.
+
+## Maintenance epics
+
+Changes that are not a product feature (approved onboarding docs, a project skill from `automate-me` or `reflect`, checks or pruning from `no-prose`, a workflow fix from `improve-workflow`) go through a small epic so the Lead/Peer machinery and its gates apply: write an epic brief with `"id": "epic"`, `"epic": "maint-<slug>"`, `"feature": "maint-<slug>"`, the approved change as its outcome, and a `write_scope` that holds exactly what it touches (`docs/**`, `AGENTS.md`, `.claude/skills/**`, test or lint files). Spawn a Lead for it per Spawning. It has no spec, UAT or G2: you check the Lead's report against what the human approved.
 
 ## Fast path
 

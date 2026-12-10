@@ -1,7 +1,6 @@
 ---
 name: sharpen
 description: "Use when an acceptance criterion or brief outcome could be met by a shallower change than intended and must be made deeper, not bigger, or for /sharpen."
-disable-model-invocation: true
 ---
 
 I want a deeper version of this task, not a bigger one. Before rewriting it, do four things:
