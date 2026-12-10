@@ -325,11 +325,20 @@ export function openBriefs(dir, epic) {
     });
 }
 
+export function openEscalations(dir, epic) {
+  const d = join(recordRoot(dir), ".asdlc/escalations");
+  if (!existsSync(d)) return [];
+  return readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => ({ file: `.asdlc/escalations/${f}`, ...JSON.parse(readFileSync(join(d, f), "utf8")) })).filter((e) => e.epic === epic && !e.answer);
+}
+
 function stopProblems(dir, role, env, input) {
   const problems = [];
   if (role === "lead") {
     const epic = briefContext(dir, input, env)?.epic;
-    const open = epic ? openBriefs(dir, epic) : [];
+    let open = epic ? openBriefs(dir, epic) : [];
+    // Waiting on the Supervisor's answer is a legitimate stop once no Peer is still
+    // working: the Supervisor answers, then resumes this Lead or starts a fresh one.
+    if (epic && openEscalations(dir, epic).length) open = open.filter((b) => b.state === "no handoff yet");
     if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
   }
   const ctx = ["peer", "uat-verifier"].includes(role) ? briefContext(dir, input, env) : null;

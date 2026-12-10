@@ -283,3 +283,21 @@ test("brief retry: roots by retry_of, refreshes base_sha, refuses an accepted br
   t.run(["handoff", "decide", "auth", "B-2", "accept", "--reason", "ok"], { ASDLC_ROLE: "lead" });
   assert.notEqual(t.run(["brief", "retry", "auth", "B-2"], { ASDLC_ROLE: "lead" }).status, 0, "an accepted brief is not retried");
 });
+
+test("a Lead with an open escalation may stop once every Peer has handed off, so the Supervisor can answer", () => {
+  const t = twoBriefs();
+  claimBrief(t.d, { agentId: "L1", epic: "auth", brief: "epic" });
+  const leadStop = (s) => decideStop({ projectDir: t.d, input: { ...lead, session_id: s } }).block;
+  assert.equal(t.submit("B-1", t.work("src/auth/a/x.js", "B-1: w")).status, 0);
+  assert.equal(t.submit("B-2", t.work("src/auth/b/x.js", "B-2: w")).status, 0);
+  assert.equal(leadStop("e1"), true, "undecided handoffs hold the Lead");
+  t.run(["escalate", "auth", "--kind", "REOPEN_REQUEST", "--reason", "the session model is wrong"], { ASDLC_ROLE: "lead" });
+  assert.equal(leadStop("e2"), false, "waiting on the Supervisor's answer");
+});
+
+test("an open escalation does not let a Lead leave a Peer still running", () => {
+  const t = twoBriefs();
+  claimBrief(t.d, { agentId: "L1", epic: "auth", brief: "epic" });
+  t.run(["escalate", "auth", "--kind", "BLOCKED", "--reason", "x"], { ASDLC_ROLE: "lead" });
+  assert.equal(decideStop({ projectDir: t.d, input: { ...lead, session_id: "e3" } }).block, true);
+});
