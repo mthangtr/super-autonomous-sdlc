@@ -2,7 +2,7 @@
 
 **You own the skill's voice.**
 
-1. Use the **create-skill** skill (Cursor's built-in for authoring SKILL.md files).
+1. Write the SKILL.md by hand: frontmatter `name` and a `description` that says when to use it, then the steps. (pstack used Cursor's built-in `create-skill`; it has no counterpart here.)
 2. Validate the skill: frontmatter has `name` and `description`, referenced files exist, cross-skill links resolve.
 3. Test cases if structural. Skip if subjective.
 4. Run **Opening a PR**.
