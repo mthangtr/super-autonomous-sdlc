@@ -31,7 +31,7 @@ The one place that decides when a situational skill runs. *code*: `asdlc trigger
 
 | Skill | Called from | When | Condition | Kind |
 |---|---|---|---|---|
-| `onboard-repository` | supervisor | before the first grill | the repo has tracked code outside `docs/` and `.asdlc/` and was never onboarded; read-only pass, proposal shown to the human, approved items applied by a maintenance epic; then `asdlc onboard mark` | code |
+| `onboard-repository` | supervisor | before the first grill | the repo has tracked code outside `docs/` and `.asdlc/` and was never onboarded; read-only pass, then `asdlc onboard mark`; the proposal is shown to the human and approved items are applied by a maintenance epic | code |
 | `audit-onboarding-proposal` | supervisor | right after onboarding proposes changes | a proposal exists; a fresh `asdlc:reviewer` audits it before anything is applied | judgment |
 | `recall` | supervisor | session start | a feature is past `grill` and not `delivered`; rebuild from the record first (`asdlc status`, plans, handoffs, escalations), transcripts only if the record is not enough | code |
 | `reframe` | supervisor | step 1, grill | the request names a solution (a tool, a technique) instead of an outcome, or uses vague domain words | judgment |

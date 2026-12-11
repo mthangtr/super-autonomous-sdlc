@@ -21,4 +21,6 @@ Lessons are for the next agent, so each one must change what that agent does.
    - Triggers: `improve-workflow` when a signal repeats although a lesson about it already exists; its change and rerun go through a maintenance epic.
    - Triggers: `automate-me` when the same correction from the human appears in two or more features; the human approves the draft and a maintenance epic writes it.
 
-5. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.
+5. **Report.** For each mistake class, name its encode decision file, the check it calls for, where that check lives, and the error text the next agent will see; for each other signal, its lesson or the reason it teaches nothing.
+
+6. **Close the pass.** `.asdlc/bin/asdlc learn mark`. Done when every signal is covered by a lesson, every mistake class by an encode decision, and every other signal by a stated reason it teaches nothing.

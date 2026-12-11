@@ -14,7 +14,7 @@ The human answers at exactly two gates, G1 (spec) and G2 (UAT demo), plus any ma
 Run every `Trigger:` line the SessionStart context printed before anything else (`.asdlc/bin/asdlc triggers` prints them again). The rules are in `asdlc:protocol`, Triggers.
 
 - Triggers: `recall` — work is in flight: rebuild the current state from the record first (`asdlc status`, plans, handoffs, escalations); read transcripts only if the record leaves a gap.
-- Triggers: `onboard-repository` — the repo has code but was never onboarded: run its read-only pass yourself, then Triggers: `audit-onboarding-proposal` with a fresh `asdlc:reviewer`, show the audited proposal to the human, apply what they approve through a maintenance epic, then `.asdlc/bin/asdlc onboard mark`.
+- Triggers: `onboard-repository` — the repo has code but was never onboarded: run its read-only pass yourself, then Triggers: `audit-onboarding-proposal` with a fresh `asdlc:reviewer`, run `.asdlc/bin/asdlc onboard mark` (the read-only pass is done), show the audited proposal to the human, and apply what they approve through a maintenance epic.
 - Triggers: `ketchup` — the human comes back and product commits landed since they last answered.
 - Triggers: `asdlc-help` — the human asks how asdlc works or which skill fits.
 
