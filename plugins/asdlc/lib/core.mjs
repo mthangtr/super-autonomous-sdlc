@@ -344,6 +344,9 @@ function stopProblems(dir, role, env, input) {
     // Waiting on the Supervisor's answer is a legitimate stop once no Peer is still
     // working: the Supervisor answers, then resumes this Lead or starts a fresh one.
     if (epic && openEscalations(dir, epic).some((e) => e.by === "lead")) open = open.filter((b) => b.state === "no handoff yet");
+    const waiting = epic && openEscalations(dir, epic).some((e) => e.by === "lead");
+    const briefed = epic && existsSync(join(recordRoot(dir), "docs/handoffs", epic)) && readdirSync(join(recordRoot(dir), "docs/handoffs", epic)).some((f) => f.endsWith(".brief.json") && f !== "epic.brief.json");
+    if (epic && !briefed && !waiting) problems.push(`epic ${epic} has no Peer brief: the work is done by Peers. Write a brief (\`.asdlc/bin/asdlc brief write <file>\`) and spawn a Peer, or \`asdlc escalate ${epic}\` if it cannot be briefed`);
     if (open.length) problems.push(`epic ${epic} has open briefs (${open.map((b) => `${b.id}: ${b.state}`).join(", ")}): your Peers may still be running. Run \`.asdlc/bin/asdlc handoff wait ${epic}\`, then decide each handoff, before you report`);
   }
   // Reviewers and the UAT verifier only read and record; product files they changed
@@ -458,7 +461,9 @@ export function scopeDecision({ projectDir, env = {}, input = {}, filePath }) {
   let scope = role ? ROLE_SCOPES[role] : [".asdlc/tmp/**"];
   if (role === "peer" || role === "lead") {
     const ctx = briefContext(dir, input, env);
-    if (ctx?.scope) scope = [...ctx.scope, ".asdlc/tmp/**", ...(role === "lead" ? ["docs/plans/**", "docs/decisions/**"] : [])];
+    // A Lead plans and judges; Peers write the product. The epic's scope bounds the
+    // Lead's briefs, not its own writes, so every product change arrives as a handoff.
+    if (ctx?.scope) scope = role === "lead" ? [".asdlc/tmp/**", "docs/plans/**", "docs/decisions/**"] : [...ctx.scope, ".asdlc/tmp/**"];
     else return { allow: false, reason: `claim your brief first: \`.asdlc/bin/asdlc brief claim <epic> <${role === "lead" ? "epic" : "brief-id"}>\` binds your write_scope` };
   }
   if (scope.some((g) => matchesGlob(rel, g))) return { allow: true };

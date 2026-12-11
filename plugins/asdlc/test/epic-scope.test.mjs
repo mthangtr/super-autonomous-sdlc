@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { scopeWithin, checkBriefAuthority, scopeDecision, claimBrief, bashDecision } from "../lib/core.mjs";
+import { scopeWithin, checkBriefAuthority, scopeDecision, claimBrief, bashDecision, decideStop } from "../lib/core.mjs";
 
 function proj() {
   const d = mkdtempSync(join(tmpdir(), "epic-"));
@@ -37,12 +37,12 @@ test("only the Supervisor writes the epic brief", () => {
   assert.doesNotThrow(() => checkBriefAuthority(d, brief(["src/**"], "epic"), "supervisor"));
 });
 
-test("a Lead that claimed its epic writes plans and inside the epic only", () => {
+test("a Lead that claimed its epic writes plans, never product code: Peers do, so every change has a handoff", () => {
   const d = proj();
   const lead = { agent_type: "asdlc:lead", agent_id: "L1" };
   claimBrief(d, { agentId: "L1", epic: "auth", brief: "epic" });
   assert.equal(scopeDecision({ projectDir: d, input: lead, filePath: join(d, "docs/plans/active/auth.md") }).allow, true);
-  assert.equal(scopeDecision({ projectDir: d, input: lead, filePath: join(d, "src/auth/x.ts") }).allow, true);
+  assert.equal(scopeDecision({ projectDir: d, input: lead, filePath: join(d, "src/auth/x.ts") }).allow, false);
   assert.equal(scopeDecision({ projectDir: d, input: lead, filePath: join(d, "src/billing/pay.js") }).allow, false);
 });
 
@@ -53,4 +53,16 @@ test("brief write and claim are stamped for leads too", () => {
   assert.match(bashDecision({ projectDir: d, input: { ...lead, tool_input: { command: ".asdlc/bin/asdlc brief write /tmp/b.json" } } }).command, /ASDLC_ROLE=lead/);
   const peer = { agent_type: "asdlc:peer", agent_id: "P1", tool_name: "Bash" };
   assert.equal(bashDecision({ projectDir: d, input: { ...peer, tool_input: { command: ".asdlc/bin/asdlc brief write /tmp/b.json" } } }).allow, false);
+});
+
+test("a Lead cannot report an epic it never briefed a Peer for, unless it escalated", () => {
+  const d = proj();
+  const lead = { agent_type: "asdlc:lead", agent_id: "L1", hook_event_name: "SubagentStop" };
+  claimBrief(d, { agentId: "L1", epic: "auth", brief: "epic" });
+  const stop = (n) => decideStop({ projectDir: d, input: { ...lead, session_id: `s${n}` } });
+  assert.equal(stop(1).block, true, "fixing the epic itself leaves no handoff to judge");
+  assert.match(stop(2).reason, /no Peer brief/);
+  mkdirSync(join(d, ".asdlc/escalations"), { recursive: true });
+  writeFileSync(join(d, ".asdlc/escalations/auth-1.json"), JSON.stringify({ epic: "auth", kind: "BLOCKED", by: "lead", reason: "r" }));
+  assert.equal(stop(3).block, false, "waiting on the Supervisor's answer is a legitimate stop");
 });

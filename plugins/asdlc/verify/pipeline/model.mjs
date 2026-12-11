@@ -75,7 +75,9 @@ export function blocked(s, role, rules = CURRENT) {
   if (role === "lead:f1") {
     const running = BRIEFS.some((b) => s.brief[b] === "open");
     const undecided = BRIEFS.some((b) => s.brief[b] === "submitted");
-    return running || (undecided && !(rules.leadWaitsOnEscalation && s.esc === "open"));
+    // Peers write the product, so a Lead with no brief yet has nothing to report.
+    const unbriefed = BRIEFS.every((b) => s.brief[b] === "absent");
+    return running || ((undecided || unbriefed) && !(rules.leadWaitsOnEscalation && s.esc === "open"));
   }
   return false;
 }

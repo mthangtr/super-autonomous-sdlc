@@ -27,7 +27,8 @@ Commit == /\ fresh' = [f \in Features |-> FALSE] /\ acc' = [f \in Features |-> "
 
 LeadBlocked ==
   \/ \E b \in Briefs : brief[b] = "open"
-  \/ ((\E b \in Briefs : brief[b] = "submitted") /\ ~(LeadWaitsOnEscalation /\ esc = "open"))
+  \/ (((\E b \in Briefs : brief[b] = "submitted") \/ (\A b \in Briefs : brief[b] = "absent"))
+      /\ ~(LeadWaitsOnEscalation /\ esc = "open"))
 
 StaleG2 == \E f \in Features : phase[f] = "uatPassed" /\ ~fresh[f]
 \* The stop gate of the Lead of f2 (any role other than the Supervisor).

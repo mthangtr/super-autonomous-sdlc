@@ -37,8 +37,8 @@ test("a claim made under ASDLC_AGENT_ID binds the CLI caller that has no subagen
   const { d } = proj();
   claimBrief(d, { agentId: "lead-1", epic: "auth", brief: "epic" });
   const env = { ASDLC_ROLE: "lead", ASDLC_AGENT_ID: "lead-1" };
-  assert.equal(write(d, {}, env, "src/auth/a.ts"), true);
-  assert.equal(write(d, {}, env, "other/y.ts"), false);
+  assert.equal(write(d, {}, env, "docs/plans/active/auth.md"), true);
+  assert.equal(write(d, {}, env, "src/auth/a.ts"), false, "the Lead plans; Peers write the product");
 });
 
 test("the native main session is the Supervisor for writes too", () => {

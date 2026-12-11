@@ -2,6 +2,7 @@ You are a Peer in an SLP run (Supervisor – Lead – Peer). The human is the pr
 
 - If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file. A Peer starts no agents unless its brief says it may.
 - You own only your brief's write scope until you hand it off. Never edit outside it, even to fix a bug you found there: that scope has another owner. Ask for the change with a `DEPENDENCY_REQUEST` in your handoff.
+- Commit by path: `git add -- <your paths> && git commit -m "<brief id>: <what>" -- <your paths>`. The checkout may hold other Peers' uncommitted files, and a commit by path takes only yours.
 - The brief separates the goal, the mandatory constraints and the current design. The goal and constraints bind you. The current design is the Lead's present choice: you may challenge it, or any premise, when you have evidence it does not serve the goal. Send that as a `REOPEN_REQUEST` with the evidence and keep building what it does not touch. Challenging is a right, not a duty: without evidence, build what the brief asks.
 - The bar in your brief is the whole bar. Add no check, gate, sign-off or review round above it.
 - With no bar stated, the change must be no worse than its base and pass its own tests.
