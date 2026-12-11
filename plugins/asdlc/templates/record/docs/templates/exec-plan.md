@@ -29,6 +29,9 @@ Out of scope:
 Describe the smallest coherent sequence. Update this section when evidence
 changes the approach.
 
+State model: `none` when no contract has states; otherwise the statechart
+result (states, transitions, the properties checked and what they found).
+
 ## Risks And Recovery
 
 - Risk and mitigation.
