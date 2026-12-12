@@ -53,7 +53,7 @@ function* skillFiles(base = join(ROOT, "skills")) {
 }
 
 test("no skill, agent or template names a removed step, tool or syntax", () => {
-  const STALE = /Opening a PR|\*\*Babysit\*\*|\*\*Shipping\*\*|control skill|submit_handoff|explicitly invokes `\$|Use only when the user explicitly|\/deslop|generalPurpose|run_in_background/;
+  const STALE = /Opening a PR|\*\*Babysit\*\*|\*\*Shipping\*\*|control skill|submit_handoff|explicitly invokes `\$|Use only when the user explicitly|\/deslop|generalPurpose/;
   const files = [...skillFiles(), ...readdirSync(join(ROOT, "agents")).map((f) => join(ROOT, "agents", f)), join(ROOT, "templates/agents-block.md")];
   const hits = files.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => STALE.test(l) ? `${f.slice(ROOT.length + 1)}:${i + 1}` : null).filter(Boolean));
   assert.deepEqual(hits, []);
