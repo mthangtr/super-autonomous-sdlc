@@ -1,5 +1,7 @@
 # Execution Plan: Title
 
+Playbook: <engine playbook name, e.g. bug-fix>
+
 Date: YYYY-MM-DD
 
 ## Status
